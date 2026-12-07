@@ -284,7 +284,7 @@ export default function DashboardUsers() {
             color="error"
             sx={{
               mb: 2,
-              backgroundColor: isDarkMode ? "#5c2424" : "#ffebee",
+              backgroundColor: "var(--color-danger-soft)",
               p: 2,
               borderRadius: 1,
             }}
@@ -305,14 +305,14 @@ export default function DashboardUsers() {
               <TableRow
                 sx={{
                   backgroundColor: theme.colors.primary.main,
-                  "& th": { color: "#fff", fontWeight: "bold" },
+                  "& th": { color: "var(--color-accent-contrast)", fontWeight: "bold" },
                 }}
               >
-                <TableCell sx={{ color: "#fff" }}>Name</TableCell>
-                <TableCell sx={{ color: "#fff" }}>Email</TableCell>
-                <TableCell sx={{ color: "#fff" }}>Role</TableCell>
-                <TableCell sx={{ color: "#fff" }}>Created At</TableCell>
-                <TableCell sx={{ color: "#fff" }}>Actions</TableCell>
+                <TableCell sx={{ color: "var(--color-accent-contrast)" }}>Name</TableCell>
+                <TableCell sx={{ color: "var(--color-accent-contrast)" }}>Email</TableCell>
+                <TableCell sx={{ color: "var(--color-accent-contrast)" }}>Role</TableCell>
+                <TableCell sx={{ color: "var(--color-accent-contrast)" }}>Created At</TableCell>
+                <TableCell sx={{ color: "var(--color-accent-contrast)" }}>Actions</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -322,9 +322,9 @@ export default function DashboardUsers() {
                   sx={{
                     backgroundColor: theme.colors.background.default,
                     "&:hover": {
-                      backgroundColor: isDarkMode ? "#333" : "#f5f5f5",
+                      backgroundColor: isDarkMode ? "var(--color-border)" : "var(--color-surface-alt)",
                     },
-                    borderBottom: `1px solid ${isDarkMode ? "#444" : "#ddd"}`,
+                    borderBottom: "1px solid var(--color-border)",
                   }}
                 >
                   <TableCell sx={{ color: theme.colors.text.primary }}>
@@ -379,13 +379,13 @@ export default function DashboardUsers() {
             justifyContent: "space-between",
             alignItems: "center",
             backgroundColor: theme.colors.primary.main,
-            color: "#fff",
+            color: "var(--color-accent-contrast)",
           }}
         >
-          <Typography variant="h6" sx={{ color: "#fff" }}>
+          <Typography variant="h6" sx={{ color: "var(--color-accent-contrast)" }}>
             Edit User
           </Typography>
-          <IconButton onClick={handleDialogClose} sx={{ color: "#fff" }}>
+          <IconButton onClick={handleDialogClose} sx={{ color: "var(--color-accent-contrast)" }}>
             <CloseIcon />
           </IconButton>
         </DialogTitle>
@@ -405,7 +405,7 @@ export default function DashboardUsers() {
               color="error"
               sx={{
                 mb: 2,
-                backgroundColor: isDarkMode ? "#5c2424" : "#ffebee",
+                backgroundColor: "var(--color-danger-soft)",
                 p: 2,
                 borderRadius: 1,
               }}
@@ -577,7 +577,7 @@ export default function DashboardUsers() {
             disabled={loading}
             sx={{
               backgroundColor: theme.colors.primary.main,
-              color: "#fff",
+              color: "var(--color-accent-contrast)",
               "&:hover": { backgroundColor: theme.colors.primary.dark },
             }}
           >

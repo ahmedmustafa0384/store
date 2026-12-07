@@ -1,6 +1,5 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
-import { keyframes } from "@emotion/react";
 import {
   Container,
   Grid,
@@ -23,8 +22,6 @@ import { getTheme } from "../../Theme/Theme";
 import { useThemeContext } from "../../Context/ThemeContext";
 import { useCart } from "../../Context/CartContext";
 import CircularIndeterminate from "../../components/Loading/Loading";
-import * as THREE from "three";
-import ThreeBackground from "../../components/ThreeBG/ThreeBackground";
 
 export default function ProductDetails() {
   const { isDarkMode } = useThemeContext();
@@ -34,68 +31,6 @@ export default function ProductDetails() {
   const [userRating, setUserRating] = useState(0);
   const { addToCart } = useCart();
   const [loading, setLoading] = useState(true);
-  const objectsRef = useRef({});
-
-  const glow = keyframes`
-    0% { filter: drop-shadow(0 0 3px ${theme.colors.primary.main}); }
-    50% { filter: drop-shadow(0 0 10px ${theme.colors.primary.main}); }
-    100% { filter: drop-shadow(0 0 3px ${theme.colors.primary.main}); }
-  `;
-
-  const float = keyframes`
-    0% { transform: translateY(0px); }
-    50% { transform: translateY(-20px); }
-    100% { transform: translateY(0px); }
-  `;
-
-  const fadeInUp = keyframes`
-    from { opacity: 0; transform: translateY(40px); }
-    to { opacity: 1; transform: translateY(0); }
-  `;
-
-  // 3D Scene Init
-  const init = (scene) => {
-    // 1. Abstract Geometry (Wireframe Torus)
-    const geometry = new THREE.TorusKnotGeometry(9, 2.5, 120, 20);
-    const material = new THREE.MeshBasicMaterial({
-      color: theme.colors.primary.main,
-      wireframe: true,
-      transparent: true,
-      opacity: 0.08,
-    });
-    const torus = new THREE.Mesh(geometry, material);
-    torus.position.set(10, 0, -10);
-    scene.add(torus);
-    objectsRef.current.torus = torus;
-
-    // 2. Ambient Particles
-    const pGeo = new THREE.BufferGeometry();
-    const pCount = 2000;
-    const pPos = new Float32Array(pCount * 3);
-    for (let i = 0; i < pCount * 3; i++) {
-      pPos[i] = (Math.random() - 0.5) * 100;
-    }
-    pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
-    const pMat = new THREE.PointsMaterial({
-      size: 0.03,
-      color: theme.colors.text.secondary,
-      opacity: 0.3,
-      transparent: true,
-    });
-    const particles = new THREE.Points(pGeo, pMat);
-    scene.add(particles);
-    objectsRef.current.particles = particles;
-  };
-
-  const animate = () => {
-    if (objectsRef.current.torus) {
-      objectsRef.current.torus.rotation.x += 0.001;
-      objectsRef.current.torus.rotation.y += 0.002;
-    }
-    if (objectsRef.current.particles) {
-      objectsRef.current.particles.rotation.y -= 0.0005;
-    }
-  };
 
   useEffect(() => {
     axiosInstance
@@ -131,14 +66,6 @@ export default function ProductDetails() {
 
   return (
     <Box sx={{ position: "relative", minHeight: "100vh", overflow: "hidden" }}>
-      {/* 3D Background */}
-      <ThreeBackground
-        init={init}
-        animate={animate}
-        dependencies={[theme]}
-        sx={{ position: "absolute", top: 0, left: 0, zIndex: 0 }}
-      />
-
       {/* Gradient Overlay */}
       <Box
         sx={{
@@ -148,8 +75,8 @@ export default function ProductDetails() {
           width: "100%",
           height: "100%",
           background: isDarkMode
-            ? `radial-gradient(circle, rgba(0,0,0,0.1) 0%, ${theme.colors.background.default} 70%)`
-            : `radial-gradient(circle, rgba(255,255,255,0.1) 0%, ${theme.colors.background.default} 70%)`,
+            ? `radial-gradient(circle, var(--overlay-black-10) 0%, ${theme.colors.background.default} 70%)`
+            : `radial-gradient(circle, var(--overlay-white-10) 0%, ${theme.colors.background.default} 70%)`,
           zIndex: 1,
         }}
       />
@@ -167,15 +94,15 @@ export default function ProductDetails() {
         <Grid container spacing={8} alignItems="start">
           {/* Product Image */}
           <Grid item xs={12} md={5}>
-            <Box sx={{ animation: `${float} 6s ease-in-out infinite` }}>
+            <Box>
               <Box
                 sx={{
                   position: "relative",
                   borderRadius: "32px",
                   overflow: "hidden",
                   boxShadow: isDarkMode
-                    ? `0 40px 80px rgba(0,0,0,0.7), 0 0 20px ${theme.colors.primary.dark}`
-                    : `0 40px 80px rgba(0,0,0,0.2), 0 0 20px ${theme.colors.primary.light}`,
+                    ? `0 40px 80px var(--overlay-black-70), 0 0 20px ${theme.colors.primary.dark}`
+                    : `0 40px 80px var(--overlay-black-20), 0 0 20px ${theme.colors.primary.light}`,
                   transform:
                     "perspective(1500px) rotateY(-15deg) rotateX(5deg) scale(0.9)",
                   transition: "transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1)",
@@ -183,8 +110,8 @@ export default function ProductDetails() {
                     transform:
                       "perspective(1500px) rotateY(0) rotateX(0) scale(1)",
                     boxShadow: isDarkMode
-                      ? `0 50px 100px rgba(0,0,0,0.8), 0 0 30px ${theme.colors.primary.main}`
-                      : `0 50px 100px rgba(0,0,0,0.25), 0 0 30px ${theme.colors.primary.light}`,
+                      ? `0 50px 100px var(--overlay-black-80), 0 0 30px ${theme.colors.primary.main}`
+                      : `0 50px 100px var(--overlay-black-25), 0 0 30px ${theme.colors.primary.light}`,
                   },
                   bgcolor: theme.colors.background.paper,
                 }}
@@ -193,6 +120,9 @@ export default function ProductDetails() {
                   component="img"
                   src={product.image}
                   alt={product.title}
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
                   sx={{
                     width: "100%",
                     height: "auto",
@@ -211,19 +141,17 @@ export default function ProductDetails() {
               sx={{
                 p: { xs: 3, md: 5 },
                 borderRadius: "28px",
-                animation: `${fadeInUp} 1s ease-out`,
                 background: isDarkMode
-                  ? "rgba(18, 18, 18, 0.5)"
-                  : "rgba(255, 255, 255, 0.5)",
-                backdropFilter: "blur(25px)",
-                boxShadow: "0 10px 30px rgba(0,0,0,0.1)",
+                  ? "var(--overlay-dark-strong)"
+                  : "var(--overlay-white-50)",
+                boxShadow: "0 10px 30px var(--overlay-black-10)",
               }}
             >
               <Chip
                 label={product.category?.name || "Uncategorized"}
                 sx={{
                   background: `linear-gradient(90deg, ${theme.colors.primary.main}, ${theme.colors.primary.dark})`,
-                  color: "#fff",
+                  color: "var(--color-accent-contrast)",
                   mb: 2,
                   fontWeight: "bold",
                   textTransform: "uppercase",
@@ -231,7 +159,7 @@ export default function ProductDetails() {
                   fontSize: "0.75rem",
                   height: "auto",
                   padding: "4px 8px",
-                  boxShadow: `0 4px 10px ${theme.colors.primary.main}40`,
+                  boxShadow: "0 4px 10px var(--color-accent-shadow-40)",
                 }}
               />
 
@@ -257,7 +185,6 @@ export default function ProductDetails() {
                   readOnly
                   sx={{
                     color: theme.colors.primary.main,
-                    animation: `${glow} 3s ease-in-out infinite`,
                   }}
                 />
                 <Typography
@@ -309,19 +236,19 @@ export default function ProductDetails() {
                   borderRadius: "16px",
                   fontWeight: "bold",
                   background: `linear-gradient(45deg, ${theme.colors.primary.light} 30%, ${theme.colors.primary.dark} 90%)`,
-                  boxShadow: `0 4px 15px 0 ${theme.colors.primary.main}70`,
+                  boxShadow: "0 4px 15px 0 var(--color-accent-shadow-70)",
                   transition:
                     "transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out",
                   "&:hover": {
                     transform: "scale(1.05)",
-                    boxShadow: `0 8px 25px 0 ${theme.colors.primary.main}90`,
+                    boxShadow: "0 8px 25px 0 var(--color-accent-shadow-90)",
                   },
                 }}
               >
                 Add to Cart
               </Button>
 
-              <Divider sx={{ my: 4, borderColor: "rgba(255,255,255,0.1)" }} />
+              <Divider sx={{ my: 4, borderColor: "var(--overlay-white-10)" }} />
 
               {/* Features */}
               <Stack spacing={2}>
@@ -339,7 +266,7 @@ export default function ProductDetails() {
                 </Box>
               </Stack>
 
-              <Divider sx={{ my: 4, borderColor: "rgba(255,255,255,0.1)" }} />
+              <Divider sx={{ my: 4, borderColor: "var(--overlay-white-10)" }} />
 
               <Box>
                 <Typography

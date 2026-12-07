@@ -1,4 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
+import { createTheme, ThemeProvider as MuiThemeProvider } from "@mui/material/styles";
+import { palette } from "../Theme/Theme";
 
 const ThemeContext = createContext();
 
@@ -13,8 +15,37 @@ export const ThemeProvider = ({ children }) => {
 
   useEffect(() => {
     localStorage.setItem("theme", isDarkMode ? "dark" : "light");
-    // Update the document's color scheme
+    document.documentElement.dataset.theme = isDarkMode ? "dark" : "light";
     document.documentElement.style.colorScheme = isDarkMode ? "dark" : "light";
+  }, [isDarkMode]);
+
+  const muiTheme = React.useMemo(() => {
+    const colors = isDarkMode ? palette.dark : palette.light;
+    return createTheme({
+    palette: {
+      mode: isDarkMode ? "dark" : "light",
+      primary: {
+        main: colors.accent,
+        dark: colors.accentHover,
+        light: colors.accentSoft,
+        contrastText: colors.accentContrast,
+      },
+      secondary: { main: colors.secondary },
+      background: {
+        default: colors.background,
+        paper: colors.surface,
+      },
+      text: {
+        primary: colors.text,
+        secondary: colors.textSecondary,
+      },
+      success: { main: colors.success },
+      warning: { main: colors.warning },
+      error: { main: colors.danger },
+      info: { main: colors.info },
+      divider: colors.border,
+    },
+    });
   }, [isDarkMode]);
 
   const toggleTheme = () => {
@@ -23,7 +54,7 @@ export const ThemeProvider = ({ children }) => {
 
   return (
     <ThemeContext.Provider value={{ isDarkMode, toggleTheme }}>
-      {children}
+      <MuiThemeProvider theme={muiTheme}>{children}</MuiThemeProvider>
     </ThemeContext.Provider>
   );
 };

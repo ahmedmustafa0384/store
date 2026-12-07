@@ -37,7 +37,7 @@ const CartDrawer = () => {
     <>
       <IconButton
         onClick={() => setIsOpen(true)}
-        sx={{ color: "#fff" }}
+        sx={{ color: "var(--color-white)" }}
         aria-label="shopping"
       >
         <Badge badgeContent={cartItems.length} color="error">

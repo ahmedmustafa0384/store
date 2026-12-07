@@ -80,7 +80,7 @@ export default function Login() {
           gap: 0,
           borderRadius: "20px",
           overflow: "hidden",
-          boxShadow: "0 20px 60px rgba(0, 0, 0, 0.3)",
+          boxShadow: "0 20px 60px var(--overlay-black-30)",
         }}
       >
         {/* Info Panel - Left for Login, Right for Register */}
@@ -96,8 +96,8 @@ export default function Login() {
             textAlign: "center",
             order: isLogin ? 1 : 2,
             boxShadow: isLogin
-              ? "10px 0 30px rgba(0, 0, 0, 0.2)"
-              : "-10px 0 30px rgba(0, 0, 0, 0.2)",
+              ? "10px 0 30px var(--overlay-black-20)"
+              : "-10px 0 30px var(--overlay-black-20)",
             minHeight: { xs: "300px", md: "auto" },
             animation: "slideInInfo 0.7s cubic-bezier(0.34, 1.56, 0.64, 1)",
             "@keyframes slideInInfo": {
@@ -387,11 +387,11 @@ export default function Login() {
                 fontWeight: 600,
                 borderRadius: "12px",
                 background: `linear-gradient(135deg, ${theme.colors.primary.main} 0%, ${theme.colors.primary.dark} 100%)`,
-                boxShadow: `0 8px 24px ${theme.colors.primary.main}40`,
+                boxShadow: "0 8px 24px var(--color-accent-shadow-40)",
                 transition: "all 0.3s ease",
                 "&:hover": {
                   transform: "translateY(-2px)",
-                  boxShadow: `0 12px 32px ${theme.colors.primary.main}60`,
+                  boxShadow: "0 12px 32px var(--color-accent-shadow-60)",
                 },
                 "&:active": {
                   transform: "translateY(0px)",

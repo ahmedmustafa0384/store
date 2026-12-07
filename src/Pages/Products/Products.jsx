@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import {
   Container,
   Typography,
@@ -19,8 +19,6 @@ import { getTheme } from "../../Theme/Theme";
 import { useThemeContext } from "../../Context/ThemeContext";
 import Product from "../../components/Product/Product";
 import CircularIndeterminate from "../../components/Loading/Loading";
-import * as THREE from "three";
-import ThreeBackground from "../../components/ThreeBG/ThreeBackground";
 
 export default function Products() {
   const { isDarkMode } = useThemeContext();
@@ -31,43 +29,6 @@ export default function Products() {
   const [selectedCategory, setSelectedCategory] = useState("");
   const [sortOrder, setSortOrder] = useState("");
   const [loading, setLoading] = useState(true);
-  const objectsRef = useRef({});
-
-  // 3D Background Initialization
-  const init = (scene) => {
-    const geometry = new THREE.BoxGeometry(1, 1, 1);
-    const material = new THREE.MeshBasicMaterial({
-      color: theme.colors.primary.main,
-      wireframe: true,
-      transparent: true,
-      opacity: 0.15,
-    });
-
-    const group = new THREE.Group();
-    for (let i = 0; i < 40; i++) {
-      const mesh = new THREE.Mesh(geometry, material);
-      mesh.position.x = (Math.random() - 0.5) * 50;
-      mesh.position.y = (Math.random() - 0.5) * 50;
-      mesh.position.z = (Math.random() - 0.5) * 30;
-      mesh.rotation.x = Math.random() * Math.PI;
-      mesh.rotation.y = Math.random() * Math.PI;
-      mesh.scale.setScalar(Math.random() * 2 + 0.5);
-      group.add(mesh);
-    }
-    scene.add(group);
-    objectsRef.current.group = group;
-  };
-
-  const animate = () => {
-    const { group } = objectsRef.current;
-    if (group) {
-      group.rotation.y += 0.001;
-      group.children.forEach((child, i) => {
-        child.rotation.x += 0.01;
-        child.rotation.y += 0.01;
-      });
-    }
-  };
 
   useEffect(() => {
     // Fetch Categories
@@ -100,22 +61,6 @@ export default function Products() {
   }
   return (
     <Box sx={{ position: "relative", minHeight: "100vh", overflow: "hidden" }}>
-      {/* 3D Background */}
-      <ThreeBackground
-        init={init}
-        animate={animate}
-        dependencies={[theme]}
-        sx={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          width: "100%",
-          height: "100%",
-          zIndex: 0,
-          opacity: 0.6,
-        }}
-      />
-
       {/* Content Layer */}
       <Container sx={{ position: "relative", zIndex: 1, py: 8 }}>
 
@@ -131,12 +76,12 @@ export default function Products() {
             flexDirection: { xs: "column", md: "row" },
             alignItems: "center",
             gap: 2,
-            border: `1px solid ${isDarkMode ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.05)"}`,
+            border: `1px solid ${isDarkMode ? "var(--overlay-white-10)" : "var(--overlay-black-05)"}`,
             borderRadius: "24px",
             // Glassmorphism
             background: isDarkMode
-              ? "rgba(20,20,20,0.6)"
-              : "rgba(255,255,255,0.6)",
+              ? "var(--overlay-dark-strong)"
+              : "var(--overlay-white-60)",
             backdropFilter: "blur(20px)",
             boxShadow: theme.colors.shadow,
           }}
@@ -158,8 +103,8 @@ export default function Products() {
               "& .MuiOutlinedInput-root": {
                 borderRadius: "16px",
                 backgroundColor: isDarkMode
-                  ? "rgba(255,255,255,0.05)"
-                  : "rgba(0,0,0,0.03)",
+                  ? "var(--overlay-white-05)"
+                  : "var(--overlay-black-03)",
                 color: theme.colors.text.primary,
                 "& fieldset": { borderColor: "transparent" },
                 "&:hover fieldset": {
@@ -188,8 +133,8 @@ export default function Products() {
                   color: theme.colors.text.primary,
                   borderRadius: "16px",
                   backgroundColor: isDarkMode
-                    ? "rgba(255,255,255,0.05)"
-                    : "rgba(0,0,0,0.03)",
+                    ? "var(--overlay-white-05)"
+                    : "var(--overlay-black-03)",
                   "& .MuiOutlinedInput-notchedOutline": {
                     borderColor: "transparent",
                   },
@@ -221,8 +166,8 @@ export default function Products() {
                   color: theme.colors.text.primary,
                   borderRadius: "16px",
                   backgroundColor: isDarkMode
-                    ? "rgba(255,255,255,0.05)"
-                    : "rgba(0,0,0,0.03)",
+                    ? "var(--overlay-white-05)"
+                    : "var(--overlay-black-03)",
                   "& .MuiOutlinedInput-notchedOutline": {
                     borderColor: "transparent",
                   },

@@ -33,18 +33,17 @@ export default function Product({ product }) {
           borderRadius: "24px",
           // Glass / Modern Background
           background: isDarkMode
-            ? "rgba(30,30,30,0.5)"
-            : "rgba(255,255,255,0.7)",
-          backdropFilter: "blur(12px)",
-          border: `1px solid ${isDarkMode ? "rgba(255,255,255,0.05)" : "rgba(255,255,255,0.5)"}`,
+            ? "var(--color-surface)"
+            : "var(--overlay-white-70)",
+          border: `1px solid ${isDarkMode ? "var(--overlay-white-05)" : "var(--overlay-white-50)"}`,
           boxShadow: "none",
-          transition: "all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275)",
+          transition: "transform 180ms ease, box-shadow 180ms ease",
           overflow: "hidden",
           "&:hover": {
             transform: "translateY(-12px)",
             boxShadow: isDarkMode
-              ? "0 20px 40px rgba(0,0,0,0.4)"
-              : "0 20px 40px rgba(0,0,0,0.1)",
+              ? "0 20px 40px var(--overlay-black-40)"
+              : "0 20px 40px var(--overlay-black-10)",
             "& .product-image": {
               transform: "scale(1.1)",
             },
@@ -63,9 +62,11 @@ export default function Product({ product }) {
             height="100%"
             image={product.image}
             alt={product.title}
+            loading="lazy"
+            decoding="async"
             sx={{
               objectFit: "cover",
-              transition: "transform 0.6s ease",
+              transition: "transform 180ms ease",
               width: "100%",
             }}
           />
@@ -77,8 +78,8 @@ export default function Product({ product }) {
               position: "absolute",
               top: 16,
               left: 16,
-              bgcolor: "rgba(0,0,0,0.6)",
-              color: "white",
+              bgcolor: "var(--overlay-black-60)",
+              color: "var(--color-white)",
               backdropFilter: "blur(4px)",
               fontWeight: "bold",
               fontSize: "0.7rem",
@@ -108,11 +109,11 @@ export default function Product({ product }) {
               <IconButton
                 onClick={() => navigate(`/products/${product._id}`)}
                 sx={{
-                  bgcolor: "white",
-                  color: "black",
+                  bgcolor: "var(--color-white)",
+                  color: "var(--color-black)",
                   "&:hover": {
                     bgcolor: theme.colors.primary.main,
-                    color: "white",
+                    color: "var(--color-accent-contrast)",
                   },
                 }}
               >
@@ -123,11 +124,11 @@ export default function Product({ product }) {
               <IconButton
                 onClick={() => navigate(`/products/${product._id}`)}
                 sx={{
-                  bgcolor: "white",
-                  color: "black",
+                  bgcolor: "var(--color-white)",
+                  color: "var(--color-black)",
                   "&:hover": {
                     bgcolor: theme.colors.primary.main,
-                    color: "white",
+                    color: "var(--color-accent-contrast)",
                   },
                 }}
               >
@@ -221,7 +222,7 @@ export default function Product({ product }) {
               "&:hover": {
                 borderWidth: "2px",
                 bgcolor: theme.colors.primary.main,
-                color: "white",
+                color: "var(--color-accent-contrast)",
                 borderColor: theme.colors.primary.main,
               },
             }}

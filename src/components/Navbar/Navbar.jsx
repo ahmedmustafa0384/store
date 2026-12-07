@@ -20,7 +20,6 @@ import PersonIcon from "@mui/icons-material/Person";
 import Brightness4Icon from "@mui/icons-material/Brightness4";
 import Brightness7Icon from "@mui/icons-material/Brightness7";
 import { useNavigate, useLocation } from "react-router-dom";
-import { getTheme } from "../../Theme/Theme";
 import { useThemeContext } from "../../Context/ThemeContext";
 import CartDrawer from "../Card/Card";
 import { useAuth } from "../../Context/AuthContext";
@@ -29,7 +28,6 @@ const Navbar = () => {
   const muiTheme = useTheme();
   const isMobile = useMediaQuery(muiTheme.breakpoints.down("md"));
   const { isDarkMode, toggleTheme } = useThemeContext();
-  const theme = getTheme(isDarkMode);
   const { isLoggedIn, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const navigate = useNavigate();
@@ -71,7 +69,7 @@ const Navbar = () => {
     <Box sx={{ display: "flex", gap: 2, alignItems: "center" }}>
       <IconButton
         onClick={() => toggleTheme()}
-        sx={{ color: "#fff" }}
+        sx={{ color: "var(--color-white)" }}
         aria-label="mod"
       >
         {isDarkMode ? <Brightness7Icon /> : <Brightness4Icon />}
@@ -80,19 +78,19 @@ const Navbar = () => {
       {isLoggedIn ? (
         <>
           <IconButton
-            sx={{ color: "#fff" }}
+            sx={{ color: "var(--color-white)" }}
             onClick={() => navigate("/profile")}
           >
             <PersonIcon />
           </IconButton>
           <Button
             sx={{
-              color: "#fff",
+              color: "var(--color-white)",
               textTransform: "none",
               fontWeight: 600,
               borderRadius: "20px",
               px: 3,
-              "&:hover": { backgroundColor: "rgba(255, 255, 255, 0.2)" },
+              "&:hover": { backgroundColor: "var(--overlay-white-20)" },
             }}
             onClick={handleLogout}
           >
@@ -103,12 +101,12 @@ const Navbar = () => {
         <>
           <Button
             sx={{
-              color: "#fff",
+              color: "var(--color-white)",
               textTransform: "none",
               fontWeight: 600,
               borderRadius: "20px",
               px: 3,
-              "&:hover": { backgroundColor: "rgba(255, 255, 255, 0.2)" },
+              "&:hover": { backgroundColor: "var(--overlay-white-20)" },
             }}
             onClick={() => navigate("/login")}
           >
@@ -122,11 +120,11 @@ const Navbar = () => {
   const drawer = (
     <Box
       onClick={handleDrawerToggle}
-      sx={{ textAlign: "center", bgcolor: theme.colors.primary.main }}
+      sx={{ textAlign: "center", bgcolor: "var(--color-secondary)" }}
     >
       <Typography
         variant="h5"
-        sx={{ my: 3, color: "#fff", fontWeight: 800, letterSpacing: "1px" }}
+        sx={{ my: 3, color: "var(--color-white)", fontWeight: 800, letterSpacing: "1px" }}
       >
         STORE NAME
       </Typography>
@@ -140,7 +138,7 @@ const Navbar = () => {
                 py: 2,
                 backgroundColor:
                   location.pathname === item.path
-                    ? "rgba(255,255,255,0.1)"
+                    ? "var(--overlay-white-10)"
                     : "transparent",
               }}
             >
@@ -149,7 +147,7 @@ const Navbar = () => {
                 primaryTypographyProps={{
                   fontSize: "1.1rem",
                   fontWeight: 600,
-                  color: "#fff",
+                  color: "var(--color-white)",
                   textTransform: "uppercase",
                 }}
               />
@@ -165,13 +163,9 @@ const Navbar = () => {
       <AppBar
         position="fixed"
         sx={{
-          background: scrolled
-            ? isDarkMode
-              ? "rgba(30, 30, 30, 0.85)"
-              : theme.colors.primary.main
-            : theme.colors.primary.main,
+          background: "var(--color-secondary)",
           backdropFilter: scrolled ? "blur(12px)" : "none",
-          boxShadow: scrolled ? "0 8px 32px 0 rgba(0, 0, 0, 0.1)" : "none",
+          boxShadow: scrolled ? "0 8px 32px 0 var(--overlay-black-10)" : "none",
           transition: "all 0.4s ease",
           py: scrolled ? 0.5 : 1.5,
         }}
@@ -180,7 +174,7 @@ const Navbar = () => {
           <Toolbar sx={{ justifyContent: "space-between" }}>
             {isMobile && (
               <IconButton
-                sx={{ color: "#fff" }}
+                sx={{ color: "var(--color-white)" }}
                 aria-label="open drawer"
                 edge="start"
                 onClick={handleDrawerToggle}
@@ -194,14 +188,14 @@ const Navbar = () => {
               component="div"
               sx={{
                 flexGrow: isMobile ? 0 : 1,
-                color: "#fff",
+                color: "var(--color-white)",
                 fontWeight: 900,
                 letterSpacing: "-1px",
-                background: "linear-gradient(45deg, #FFF 30%, #E0E0E0 90%)",
+                background: "linear-gradient(45deg, var(--color-white) 30%, var(--color-text-secondary) 90%)",
                 WebkitBackgroundClip: "text",
                 WebkitTextFillColor: "transparent",
                 cursor: "pointer",
-                textShadow: "0 2px 10px rgba(0,0,0,0.1)",
+                textShadow: "0 2px 10px var(--overlay-black-10)",
               }}
               onClick={() => navigate("/")}
             >
@@ -214,7 +208,7 @@ const Navbar = () => {
                   <Button
                     key={item.name}
                     sx={{
-                      color: "#fff",
+                      color: "var(--color-white)",
                       fontSize: "1rem",
                       fontWeight: 500,
                       textTransform: "none",
@@ -227,16 +221,16 @@ const Navbar = () => {
                         bottom: "2px",
                         left: "50%",
                         transform: "translateX(-50%)",
-                        backgroundColor: "#fff",
+                        backgroundColor: "var(--color-white)",
                         transition: "width 0.3s ease-in-out",
                       },
                       "&:hover::after": {
                         width: "100%",
                       },
                       "&:hover": {
-                        color: "#fff",
+                        color: "var(--color-white)",
                         backgroundColor: "transparent",
-                        textShadow: "0 0 8px rgba(255,255,255,0.5)",
+                        textShadow: "0 0 8px var(--overlay-white-50)",
                       },
                     }}
                     onClick={() => navigate(item.path)}
@@ -265,7 +259,7 @@ const Navbar = () => {
             "& .MuiDrawer-paper": {
               boxSizing: "border-box",
               width: 240,
-              bgcolor: theme.colors.primary.main,
+              bgcolor: "var(--color-secondary)",
               backdropFilter: "blur(10px)",
             },
           }}

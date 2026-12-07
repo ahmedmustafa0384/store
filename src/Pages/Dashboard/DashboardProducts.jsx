@@ -221,7 +221,7 @@ export default function DashboardProducts() {
               startIcon={<AddIcon />}
               sx={{
                 backgroundColor: theme.colors.primary.main,
-                color: "#fff",
+                color: "var(--color-accent-contrast)",
                 "&:hover": { backgroundColor: theme.colors.primary.dark },
               }}
             >
@@ -464,7 +464,7 @@ export default function DashboardProducts() {
                     startIcon={<CloudUploadIcon />}
                     sx={{
                       backgroundColor: theme.colors.primary.main,
-                      color: "#fff",
+                      color: "var(--color-accent-contrast)",
                       "&:hover": { backgroundColor: theme.colors.primary.dark },
                     }}
                   >
@@ -561,7 +561,7 @@ export default function DashboardProducts() {
             disabled={loading}
             sx={{
               backgroundColor: theme.colors.primary.main,
-              color: "#fff",
+              color: "var(--color-accent-contrast)",
               "&:hover": { backgroundColor: theme.colors.primary.dark },
             }}
           >

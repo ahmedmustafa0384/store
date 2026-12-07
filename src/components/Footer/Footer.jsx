@@ -25,9 +25,9 @@ export default function Footer() {
     <footer>
       <Box
         sx={{
-          bgcolor: theme.colors.primary.main,
-          backgroundImage: `linear-gradient(135deg, ${theme.colors.primary.main} 0%, ${theme.colors.primary.dark} 100%)`,
-          color: "#fff",
+          bgcolor: "var(--color-secondary)",
+          backgroundImage: "linear-gradient(135deg, var(--color-secondary) 0%, var(--color-secondary-end) 100%)",
+          color: "var(--color-white)",
           py: 6,
           boxShadow: `0 -4px 20px ${theme.colors.shadow}`,
         }}
@@ -72,7 +72,7 @@ export default function Footer() {
                     to={item.path}
                     style={{
                       textDecoration: "none",
-                      color: "#fff",
+                      color: "var(--color-white)",
                       transition: "0.3s",
                     }}
                     sx={{
@@ -104,19 +104,19 @@ export default function Footer() {
                     placeholder="Your Email"
                     variant="outlined"
                     sx={{
-                      bgcolor: "rgba(255,255,255,0.15)",
+                      bgcolor: "var(--overlay-white-15)",
                       borderRadius: 1,
-                      input: { color: "#fff" },
+                      input: { color: "var(--color-white)" },
                       "& fieldset": { border: "none" },
                     }}
                   />
                   <Button
                     variant="contained"
                     sx={{
-                      bgcolor: "#fff",
-                      color: theme.colors.primary.main,
+                      bgcolor: "var(--color-accent)",
+                      color: "var(--color-accent-contrast)",
                       fontWeight: "bold",
-                      "&:hover": { bgcolor: "#f0f0f0" },
+                      "&:hover": { bgcolor: "var(--color-accent-hover)" },
                     }}
                   >
                     Join
@@ -132,7 +132,7 @@ export default function Footer() {
                       bgcolor: theme.colors.overlay,
                       transition: "0.3s",
                       "&:hover": {
-                        bgcolor: "rgba(255,255,255,0.2)",
+                        bgcolor: "var(--overlay-white-20)",
                         transform: "translateY(-3px)",
                       },
                     },

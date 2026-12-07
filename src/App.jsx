@@ -1,25 +1,27 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import "./App.css";
 import { CartProvider } from "./Context/CartContext";
 import { AuthProvider } from "./Context/AuthContext";
 import { ThemeProvider } from "./Context/ThemeContext";
 import Navbar from "./components/Navbar/Navbar";
-import Home from "./Pages/Home/Home";
-import Login from "./Pages/Login/Login";
-import Products from "./Pages/Products/Products";
-import Product from "./Pages/Product/Product";
-import CreateProduct from "./Pages/CreateProduct/CreateProduct";
 import Footer from "./components/Footer/Footer";
-import Aboutme from "./Pages/About/About";
-import Contact from "./Pages/Contact/Contact";
-import Error from "./Pages/Error/Error";
-import Dashboard from "./Pages/Dashboard/Dashbord";
-import DashboardProducts from "./Pages/Dashboard/DashboardProducts";
-import DashboardOrders from "./Pages/Dashboard/OrdersDashboard";
-import DashboardUsers from "./Pages/Dashboard/DashBoardUsers";
-import Checkout from "./Pages/Checkout/Checkout";
-import MyOrders from "./Pages/MyOrders/MyOrders";
-import Profile from "./Pages/Profile/profile";
+
+const Home = lazy(() => import("./Pages/Home/Home"));
+const Login = lazy(() => import("./Pages/Login/Login"));
+const Products = lazy(() => import("./Pages/Products/Products"));
+const Product = lazy(() => import("./Pages/Product/Product"));
+const CreateProduct = lazy(() => import("./Pages/CreateProduct/CreateProduct"));
+const Aboutme = lazy(() => import("./Pages/About/About"));
+const Contact = lazy(() => import("./Pages/Contact/Contact"));
+const Error = lazy(() => import("./Pages/Error/Error"));
+const Dashboard = lazy(() => import("./Pages/Dashboard/Dashbord"));
+const DashboardProducts = lazy(() => import("./Pages/Dashboard/DashboardProducts"));
+const DashboardOrders = lazy(() => import("./Pages/Dashboard/OrdersDashboard"));
+const DashboardUsers = lazy(() => import("./Pages/Dashboard/DashBoardUsers"));
+const Checkout = lazy(() => import("./Pages/Checkout/Checkout"));
+const MyOrders = lazy(() => import("./Pages/MyOrders/MyOrders"));
+const Profile = lazy(() => import("./Pages/Profile/profile"));
 
 function App() {
   return (
@@ -28,6 +30,7 @@ function App() {
         <BrowserRouter>
           <CartProvider>
             <Navbar />
+            <Suspense fallback={<div className="section-message" role="status">Loading…</div>}>
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/login" element={<Login />} />
@@ -47,6 +50,7 @@ function App() {
               <Route path="/order" element={<MyOrders />} />
               <Route path="*" element={<Error />} />
             </Routes>
+            </Suspense>
             <Footer />
           </CartProvider>
         </BrowserRouter>

@@ -362,7 +362,7 @@ export default function Profile() {
                         onClick={() => setIsEditing(true)}
                         sx={{
                           bgcolor: theme.colors.primary.main,
-                          color: "#fff",
+                          color: "var(--color-accent-contrast)",
                           "&:hover": {
                             bgcolor: theme.colors.primary.dark,
                           },
@@ -379,7 +379,7 @@ export default function Profile() {
                           disabled={loading}
                           sx={{
                             bgcolor: theme.colors.primary.main,
-                            color: "#fff",
+                            color: "var(--color-accent-contrast)",
                             "&:hover": {
                               bgcolor: theme.colors.primary.dark,
                             },

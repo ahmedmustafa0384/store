@@ -126,7 +126,7 @@ const Contact = () => {
                     size="large"
                     sx={{
                       bgcolor: theme.colors.primary.main,
-                      color: "#fff",
+                      color: "var(--color-accent-contrast)",
                       "&:hover": {
                         bgcolor: theme.colors.primary.dark,
                       },
