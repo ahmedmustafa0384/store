@@ -12,6 +12,7 @@ import {
   Chip,
   Rating as MUIRating,
   Paper,
+  Alert,
 } from "@mui/material";
 import StarIcon from "@mui/icons-material/Star";
 import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
@@ -21,7 +22,7 @@ import axiosInstance from "../../axiosConfig/axiosConfig";
 import { getTheme } from "../../Theme/Theme";
 import { useThemeContext } from "../../Context/ThemeContext";
 import { useCart } from "../../Context/CartContext";
-import CircularIndeterminate from "../../components/Loading/Loading";
+import { EmptyState, ErrorState, LoadingState } from "../../components/Feedback/PageFeedback";
 
 export default function ProductDetails() {
   const { isDarkMode } = useThemeContext();
@@ -31,23 +32,33 @@ export default function ProductDetails() {
   const [userRating, setUserRating] = useState(0);
   const { addToCart } = useCart();
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [ratingError, setRatingError] = useState("");
+  const [ratingSubmitting, setRatingSubmitting] = useState(false);
 
   useEffect(() => {
-    axiosInstance
-      .get(`/products/${id}`)
-      .then((response) => {
-        setProduct(response.data.product);
-        setLoading(false);
-      })
-      .catch((error) => {
-        console.error("Error fetching product:", error);
-      });
+    let active = true;
+    setLoading(true);
+    setError("");
+    axiosInstance.get(`/products/${id}`)
+      .then((response) => { if (active) setProduct(response.data.product); })
+      .catch((requestError) => { if (active) setError(requestError.response?.data?.message || "Could not load this product."); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, [id]);
 
-  const handleRatingSubmit = (newValue) => {
-    setUserRating(newValue);
-    // Simulate API call or uncomment below
-    console.log("Rating submitted:", newValue);
+  const handleRatingSubmit = async (newValue) => {
+    setRatingSubmitting(true);
+    setRatingError("");
+    try {
+      const response = await axiosInstance.patch(`/products/${id}/rating`, { rating: newValue });
+      setProduct(response.data.product);
+      setUserRating(newValue);
+    } catch (requestError) {
+      setRatingError(requestError.response?.data?.message || "Could not submit your rating. Please try again.");
+    } finally {
+      setRatingSubmitting(false);
+    }
   };
 
   const handleAddToCart = () => {
@@ -60,9 +71,9 @@ export default function ProductDetails() {
     addToCart(cartItem);
   };
   if (loading) {
-    return <CircularIndeterminate />;
+    return <LoadingState label="Loading product…" fullScreen />;
   }
-  if (!product) return null;
+  if (error || !product) return <Container sx={{ py: 8 }}>{error ? <ErrorState message={error} /> : <EmptyState title="Product not found" />}</Container>;
 
   return (
     <Box sx={{ position: "relative", minHeight: "100vh", overflow: "hidden" }}>
@@ -180,7 +191,7 @@ export default function ProductDetails() {
 
               <Box sx={{ display: "flex", alignItems: "center", mb: 3 }}>
                 <Rating
-                  value={product.rating || 4.5}
+                  value={Number(product.rating) || 0}
                   precision={0.5}
                   readOnly
                   sx={{
@@ -195,7 +206,7 @@ export default function ProductDetails() {
                     fontWeight: "medium",
                   }}
                 >
-                  ({product.rating || 4.5} / 5.0)
+                ({Number(product.rating || 0).toFixed(1)} / 5.0 · {product.ratingCount || 0} ratings)
                 </Typography>
               </Box>
 
@@ -279,10 +290,12 @@ export default function ProductDetails() {
                 >
                   Rate this Product
                 </Typography>
+                {ratingError && <Alert severity="error" sx={{ mb: 2 }}>{ratingError}</Alert>}
                 <Box sx={{ display: "flex", alignItems: "center", gap: 3 }}>
                   <MUIRating
                     value={userRating}
                     precision={0.5}
+                    disabled={ratingSubmitting}
                     onChange={(event, newValue) => {
                       if (newValue !== null) handleRatingSubmit(newValue);
                     }}

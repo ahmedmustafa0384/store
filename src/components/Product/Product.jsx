@@ -16,6 +16,7 @@ import { getTheme } from "../../Theme/Theme";
 import { useThemeContext } from "../../Context/ThemeContext";
 import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
 import VisibilityIcon from "@mui/icons-material/Visibility";
+import PropTypes from "prop-types";
 
 export default function Product({ product }) {
   const navigate = useNavigate();
@@ -172,7 +173,7 @@ export default function Product({ product }) {
 
           <Box sx={{ display: "flex", alignItems: "center", mb: 2 }}>
             <Rating
-              value={product.rating || 4.5}
+              value={Number(product.rating) || 0}
               precision={0.5}
               readOnly
               size="small"
@@ -188,7 +189,7 @@ export default function Product({ product }) {
                 fontWeight: "bold",
               }}
             >
-              ({product.rating || 4.5})
+              ({Number(product.rating || 0).toFixed(1)} · {product.ratingCount || 0})
             </Typography>
           </Box>
 
@@ -234,3 +235,16 @@ export default function Product({ product }) {
     </Grid>
   );
 }
+
+Product.propTypes = {
+  product: PropTypes.shape({
+    _id: PropTypes.string.isRequired,
+    title: PropTypes.string.isRequired,
+    description: PropTypes.string,
+    image: PropTypes.string.isRequired,
+    price: PropTypes.number.isRequired,
+    rating: PropTypes.number,
+    ratingCount: PropTypes.number,
+    category: PropTypes.shape({ name: PropTypes.string }),
+  }).isRequired,
+};

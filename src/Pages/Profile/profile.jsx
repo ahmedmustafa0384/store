@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   Container,
   Typography,
@@ -29,6 +29,7 @@ import axiosInstance from "../../axiosConfig/axiosConfig";
 export default function Profile() {
   const { isDarkMode } = useThemeContext();
   const { userData, logout } = useAuth();
+  const userId = userData?._id;
   const theme = getTheme(isDarkMode);
 
   const [profileData, setProfileData] = useState(null);
@@ -40,20 +41,20 @@ export default function Profile() {
   const [formData, setFormData] = useState({
     name: "",
     email: "",
-    password: "",
   });
+  const [passwordData, setPasswordData] = useState({ currentPassword: "", password: "" });
 
   // Fetch user profile
   useEffect(() => {
-    if (userData && userData._id) {
+    if (userId) {
       fetchUserProfile();
     } else {
       setLoading(false);
       setError("Please login to view your profile");
     }
-  }, [userData]);
+  }, [userId, fetchUserProfile]);
 
-  const fetchUserProfile = async () => {
+  const fetchUserProfile = useCallback(async () => {
     try {
       setLoading(true);
       const response = await axiosInstance.get(`/users/${userData._id}`);
@@ -61,16 +62,15 @@ export default function Profile() {
       setFormData({
         name: response.data.user.name,
         email: response.data.user.email,
-        password: "",
       });
       setError(null);
     } catch (err) {
-      setError(err.response?.data?.error || "Failed to fetch profile");
+      setError(err.response?.data?.message || "Failed to fetch profile");
       console.error(err);
     } finally {
       setLoading(false);
     }
-  };
+  }, [userData?._id]);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -85,15 +85,33 @@ export default function Profile() {
       setLoading(true);
       const response = await axiosInstance.put(
         `/users/${userData._id}`,
-        formData,
+        { name: formData.name, email: formData.email },
       );
       setProfileData(response.data.user);
       setIsEditing(false);
       setSuccess("Profile updated successfully!");
       setTimeout(() => setSuccess(null), 3000);
     } catch (err) {
-      setError(err.response?.data?.error || "Failed to update profile");
+      setError(err.response?.data?.message || "Failed to update profile");
       console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleChangePassword = async () => {
+    if (!passwordData.currentPassword || !passwordData.password) {
+      setError("Enter your current password and a new password.");
+      return;
+    }
+    try {
+      setLoading(true);
+      await axiosInstance.put(`/users/${userData._id}/password`, passwordData);
+      setPasswordData({ currentPassword: "", password: "" });
+      setSuccess("Password updated successfully.");
+      setTimeout(() => setSuccess(null), 3000);
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to update password");
     } finally {
       setLoading(false);
     }
@@ -328,28 +346,8 @@ export default function Profile() {
                         }}
                       />
 
-                      <TextField
-                        label="New Password (optional)"
-                        name="password"
-                        type="password"
-                        value={formData.password}
-                        onChange={handleInputChange}
-                        fullWidth
-                        variant="outlined"
-                        helperText="Leave blank to keep current password"
-                        sx={{
-                          "& .MuiOutlinedInput-root": {
-                            color: theme.colors.text.primary,
-                          },
-                          "& .MuiOutlinedInput-notchedOutline": {
-                            borderColor: theme.colors.text.secondary,
-                          },
-                          "& .MuiInputBase-input::placeholder": {
-                            color: theme.colors.text.secondary,
-                            opacity: 0.7,
-                          },
-                        }}
-                      />
+                      <TextField label="Current Password" type="password" value={passwordData.currentPassword} onChange={(event) => setPasswordData((current) => ({ ...current, currentPassword: event.target.value }))} fullWidth />
+                      <TextField label="New Password" type="password" value={passwordData.password} onChange={(event) => setPasswordData((current) => ({ ...current, password: event.target.value }))} helperText="At least 6 characters with uppercase, lowercase, and a number" fullWidth />
                     </>
                   )}
 
@@ -387,6 +385,9 @@ export default function Profile() {
                         >
                           Save Changes
                         </Button>
+                        <Button variant="outlined" onClick={handleChangePassword} disabled={loading || !passwordData.currentPassword || !passwordData.password}>
+                          Change Password
+                        </Button>
                         <Button
                           variant="outlined"
                           startIcon={<CancelIcon />}
@@ -395,8 +396,8 @@ export default function Profile() {
                             setFormData({
                               name: profileData.name,
                               email: profileData.email,
-                              password: "",
                             });
+                            setPasswordData({ currentPassword: "", password: "" });
                           }}
                           sx={{
                             color: theme.colors.primary.main,

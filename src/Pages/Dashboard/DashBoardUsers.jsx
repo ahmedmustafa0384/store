@@ -53,7 +53,7 @@ export default function DashboardUsers() {
     const fetchUsers = async () => {
       setLoading(true);
       // Update the Authorization header with the current token
-      const response = await axiosInstance
+      await axiosInstance
         .get("/users")
         .then((res) => {
           setUsers(res.data);
@@ -85,7 +85,7 @@ export default function DashboardUsers() {
       setConfirmPassword("");
       setEditDialogOpen(true);
     } catch (err) {
-      setError("Failed to fetch user details");
+      setError(err.response?.data?.message || "Failed to fetch user details");
     } finally {
       setLoading(false);
     }
@@ -157,15 +157,16 @@ export default function DashboardUsers() {
         role: currentUser.role,
       };
 
-      // Only include password if it was changed
-      if (currentUser.password) {
-        userData.password = currentUser.password;
-      }
-
       const response = await axiosInstance.put(
         `/users/${currentUser._id}`,
         userData,
       );
+
+      if (currentUser.password) {
+        await axiosInstance.put(`/users/${currentUser._id}/password`, {
+          password: currentUser.password,
+        });
+      }
 
       // Update the user in the local state
       setUsers(
@@ -176,7 +177,7 @@ export default function DashboardUsers() {
 
       handleDialogClose();
     } catch (err) {
-      setError(err.response?.data?.error || "Failed to update user");
+      setError(err.response?.data?.message || "Failed to update user");
       console.error(err);
     } finally {
       setLoading(false);

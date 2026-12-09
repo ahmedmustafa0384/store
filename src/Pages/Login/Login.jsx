@@ -41,7 +41,7 @@ export default function Login() {
         navigate("/");
         window.location.reload();
       } else {
-        const response = await axiosInstance.post("/users/register", {
+        await axiosInstance.post("/users/register", {
           name,
           email,
           password,
@@ -49,8 +49,8 @@ export default function Login() {
         setIsLogin(true);
         setError("Registration successful! Please login.");
       }
-    } catch (err) {
-      setError(isLogin ? "Invalid email or password" : "Registration failed");
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || (isLogin ? "Invalid email or password" : "Registration failed"));
     }
   };
 

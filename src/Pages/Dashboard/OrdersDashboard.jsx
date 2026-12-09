@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import {
   Box,
   Card,
@@ -26,6 +26,7 @@ import {
   DialogActions,
   Button,
   Divider,
+  Alert,
 } from "@mui/material";
 import {
   MonetizationOn,
@@ -42,6 +43,7 @@ import axiosInstance from "../../axiosConfig/axiosConfig";
 import { useNavigate } from "react-router-dom";
 import { useThemeContext } from "../../Context/ThemeContext";
 import { getTheme } from "../../Theme/Theme";
+import PropTypes from "prop-types";
 
 const OrdersDashboard = () => {
   const navigate = useNavigate();
@@ -58,6 +60,7 @@ const OrdersDashboard = () => {
   });
   const [newStatus, setNewStatus] = useState("");
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     if (!localStorage.getItem("userData")) {
@@ -65,14 +68,18 @@ const OrdersDashboard = () => {
     } else {
       fetchOrders();
     }
-  }, []);
+  }, [navigate]);
 
   const fetchOrders = () => {
-    axiosInstance.get("/orders").then((response) => {
-      setOrders(response.data.data.orders || []);
-      setTotalRevenue(response.data.data.totalRevenue || 0);
-      setLoading(false);
-    });
+    setLoading(true);
+    axiosInstance.get("/orders")
+      .then((response) => {
+        setOrders(response.data.data.orders || []);
+        setTotalRevenue(response.data.data.totalRevenue || 0);
+        setError("");
+      })
+      .catch((requestError) => setError(requestError.response?.data?.message || "Failed to load orders"))
+      .finally(() => setLoading(false));
   };
 
   const handleEditStatus = (order) => {
@@ -86,7 +93,7 @@ const OrdersDashboard = () => {
 
   const handleStatusUpdate = async () => {
     try {
-      await axiosInstance.put(`/orders/${editDialog.order._id}/status`, {
+      const { data } = await axiosInstance.put(`/orders/${editDialog.order._id}/status`, {
         status: newStatus,
       });
 
@@ -94,7 +101,7 @@ const OrdersDashboard = () => {
       setOrders(
         orders.map((order) =>
           order._id === editDialog.order._id
-            ? { ...order, status: newStatus }
+            ? data.order
             : order,
         ),
       );
@@ -102,18 +109,24 @@ const OrdersDashboard = () => {
       setEditDialog({ open: false, order: null });
       setNewStatus("");
     } catch (error) {
-      console.error("Error updating order status:", error);
+      setError(error.response?.data?.message || "Could not update order status");
     }
   };
 
   const getStatusColor = (status) => {
     switch (status) {
       case "completed":
+      case "paid":
+      case "delivered":
         return "success";
+      case "processing":
+      case "shipped":
+        return "info";
       case "pending":
         return "warning";
       case "cancelled":
-        return "info";
+      case "refunded":
+        return "error";
       default:
         return "default";
     }
@@ -129,6 +142,12 @@ const OrdersDashboard = () => {
         order._id.toLowerCase().includes(searchTerm.toLowerCase())) &&
       (statusFilter === "all" || order.status === statusFilter),
   );
+  const nextStatuses = {
+    pending: ["cancelled"],
+    paid: ["processing", "cancelled"],
+    processing: ["shipped"],
+    shipped: ["delivered"],
+  };
 
   const StatCard = ({ title, value, icon }) => (
     <Card
@@ -153,6 +172,11 @@ const OrdersDashboard = () => {
       </CardContent>
     </Card>
   );
+  StatCard.propTypes = {
+    title: PropTypes.string.isRequired,
+    value: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
+    icon: PropTypes.node,
+  };
   if (loading) {
     return <CircularIndeterminate />;
   }
@@ -173,6 +197,7 @@ const OrdersDashboard = () => {
         >
           Orders Dashboard
         </Typography>
+        {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
         <Stack direction="row" spacing={2} sx={{ mb: 3 }}>
           <TextField
@@ -223,9 +248,9 @@ const OrdersDashboard = () => {
               }}
             >
               <MenuItem value="all">All Statuses</MenuItem>
-              <MenuItem value="pending">Pending</MenuItem>
-              <MenuItem value="completed">Completed</MenuItem>
-              <MenuItem value="cancelled">Cancelled</MenuItem>
+              {["pending", "paid", "processing", "shipped", "delivered", "cancelled", "refunded", "completed"].map((status) => (
+                <MenuItem key={status} value={status}>{status}</MenuItem>
+              ))}
             </Select>
           </FormControl>
         </Stack>
@@ -317,7 +342,7 @@ const OrdersDashboard = () => {
                     {order.productsCount} items
                   </TableCell>
                   <TableCell sx={{ color: theme.colors.text.primary }}>
-                    ${order.totalPrice}
+                    {order.totalPrice} {(order.currency || "egp").toUpperCase()}
                   </TableCell>
                   <TableCell>
                     <Chip
@@ -335,14 +360,16 @@ const OrdersDashboard = () => {
                     >
                       <Visibility />
                     </IconButton>
-                    <IconButton
-                      onClick={() => handleEditStatus(order)}
-                      color="primary"
-                      size="small"
-                      title="Edit Status"
-                    >
-                      <Edit />
-                    </IconButton>
+                    {(nextStatuses[order.status] || []).length > 0 && (
+                      <IconButton
+                        onClick={() => handleEditStatus(order)}
+                        color="primary"
+                        size="small"
+                        title="Update lifecycle status"
+                      >
+                        <Edit />
+                      </IconButton>
+                    )}
                   </TableCell>
                 </TableRow>
               ))}
@@ -402,7 +429,7 @@ const OrdersDashboard = () => {
                 variant="subtitle1"
                 sx={{ color: theme.colors.text.secondary }}
               >
-                Order Total: ${productsDialog.order?.totalPrice}
+                Order Total: {productsDialog.order?.totalPrice} {(productsDialog.order?.currency || "egp").toUpperCase()}
               </Typography>
               <Typography
                 variant="subtitle1"
@@ -416,6 +443,22 @@ const OrdersDashboard = () => {
                   sx={{ ml: 1 }}
                 />
               </Typography>
+              <Typography variant="subtitle1" sx={{ color: theme.colors.text.secondary }}>
+                Payment: {productsDialog.order?.paymentStatus || "pending"}
+              </Typography>
+              <Box sx={{ mt: 2, pl: 2, borderLeft: "2px solid", borderColor: "divider" }}>
+                <Typography variant="subtitle2" sx={{ mb: 1 }}>Order timeline</Typography>
+                <Stack spacing={1}>
+                  {(productsDialog.order?.statusHistory?.length ? productsDialog.order.statusHistory : [{ status: productsDialog.order?.status, updatedAt: productsDialog.order?.updatedAt || productsDialog.order?.createdAt, updatedBy: "system", note: "Current status" }]).map((entry, index) => (
+                    <Box key={`${entry.status}-${entry.updatedAt}-${index}`}>
+                      <Typography variant="body2" fontWeight={600}>{entry.status}</Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {new Date(entry.updatedAt).toLocaleString()} · {entry.updatedBy || "system"}{entry.note ? ` · ${entry.note}` : ""}
+                      </Typography>
+                    </Box>
+                  ))}
+                </Stack>
+              </Box>
             </Box>
             <Divider sx={{ mb: 2 }} />
 
@@ -475,18 +518,17 @@ const OrdersDashboard = () => {
                           align="right"
                           sx={{ color: theme.colors.text.primary }}
                         >
-                          ${product.price}
+                          {product.price} {(productsDialog.order?.currency || "egp").toUpperCase()}
                         </TableCell>
                         <TableCell
                           align="right"
                           sx={{ color: theme.colors.text.primary }}
                         >
                           <Typography fontWeight="medium">
-                            $
                             {calculateProductTotal(
                               product.price,
                               product.quantity,
-                            )}
+                            )} {(productsDialog.order?.currency || "egp").toUpperCase()}
                           </Typography>
                         </TableCell>
                       </TableRow>
@@ -560,9 +602,9 @@ const OrdersDashboard = () => {
                   },
                 }}
               >
-                <MenuItem value="pending">Pending</MenuItem>
-                <MenuItem value="completed">Completed</MenuItem>
-                <MenuItem value="cancelled">Cancelled</MenuItem>
+                {(nextStatuses[editDialog.order?.status] || []).map((status) => (
+                  <MenuItem key={status} value={status}>{status}</MenuItem>
+                ))}
               </Select>
             </FormControl>
           </DialogContent>

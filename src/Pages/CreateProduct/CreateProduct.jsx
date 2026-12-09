@@ -12,6 +12,7 @@ import {
   DialogTitle,
   DialogContent,
   DialogActions,
+  Alert,
 } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import axiosInstance from "../../axiosConfig/axiosConfig";
@@ -38,6 +39,7 @@ const CreateProduct = () => {
   const [categories, setCategories] = useState([]);
   const [openCategoryDialog, setOpenCategoryDialog] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
+  const [notice, setNotice] = useState(null);
 
   // Fetch categories from backend on component mount
   useEffect(() => {
@@ -46,7 +48,7 @@ const CreateProduct = () => {
         const response = await axiosInstance.get("/categories");
         setCategories(response.data.categories);
       } catch (error) {
-        console.error("Error fetching categories:", error);
+        setNotice({ severity: "error", message: error.response?.data?.message || "Could not load categories." });
       }
     };
     fetchCategories();
@@ -83,7 +85,7 @@ const CreateProduct = () => {
       });
 
       if (response.status === 201 || response.status === 200) {
-        alert("Product created successfully!");
+        setNotice({ severity: "success", message: "Product created successfully." });
         setFormData({
           title: "",
           description: "",
@@ -97,12 +99,11 @@ const CreateProduct = () => {
         });
       }
     } catch (error) {
-      console.error("Error creating product:", error);
       const errorMessage =
-        error.response?.data?.error ||
+        error.response?.data?.message ||
         error.message ||
         "Error creating product";
-      alert("Failed to create product: " + errorMessage);
+      setNotice({ severity: "error", message: errorMessage });
     }
   };
 
@@ -118,9 +119,9 @@ const CreateProduct = () => {
       setCategories([...categories, response.data.category]);
       setOpenCategoryDialog(false);
       setNewCategoryName("");
-      alert("Category created successfully!");
+      setNotice({ severity: "success", message: "Category created successfully." });
     } catch (error) {
-      alert(error.response?.data?.message || "Error creating category");
+      setNotice({ severity: "error", message: error.response?.data?.message || "Error creating category" });
     }
   };
 
@@ -130,6 +131,7 @@ const CreateProduct = () => {
         <Typography variant="h4" component="h2" align="center" gutterBottom>
           Create New Product
         </Typography>
+        {notice && <Alert severity={notice.severity} onClose={() => setNotice(null)} sx={{ mb: 2 }}>{notice.message}</Alert>}
 
         <Box component="form" onSubmit={handleSubmit} noValidate>
           <Grid container spacing={3}>

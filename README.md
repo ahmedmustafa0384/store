@@ -1,93 +1,54 @@
-# store  Frontend
+# Wooden Craft Store — Frontend
 
-This is the frontend application for the Store Name  namee-commerce platform. Built with React and Vite, it provides a modern, responsive interface for customers to browse and purchase handcrafted store Name.
+Responsive React storefront for browsing products, managing a persistent cart, placing orders through Stripe-hosted Checkout, and viewing customer/admin pages.
+
+## Repositories
+
+The frontend and API are maintained in **separate Git repositories**. This repository does not vendor or automatically clone the backend:
+
+- Frontend: [store](https://github.com/ahmedmustafa0384/store)
+- Backend: [wooden-craft-backend](https://github.com/ahmedmustafa0384/wooden-craft-backend)
+
+For a local full-stack setup, clone both side-by-side (for example, `D:/github/store` and `D:/github/wooden-craft-backend`), run the API on port `3000`, and point this UI to it using `VITE_API_BASE_URL`.
+
+## Requirements and setup
+
+- Node.js 20 or newer
+- The backend API running and configured with MongoDB/Cloudinary as documented in its README
+
+```bash
+npm ci
+```
+
+Copy `.env.example` to `.env` (`Copy-Item .env.example .env` in PowerShell) and set `VITE_API_BASE_URL`, for example `http://localhost:3000`.
+
+```bash
+npm run dev       # Vite development server, normally http://localhost:5173
+npm run build     # production build in dist/
+npm run preview   # preview the built site
+npm run lint      # ESLint
+```
 
 ## Features
 
-- Product catalog with detailed views
-- Shopping cart functionality
-- User authentication and profiles
-- Order tracking (My Orders)
-- Admin dashboard (products, orders, users)
-- Responsive design for mobile and desktop
+- Product catalog with server-side search, category filtering, sorting, and pagination
+- Product detail, live aggregate ratings, and inventory-aware cart checkout
+- Cart persistence across refreshes and browser tabs
+- JWT login, profile management, order history, and admin dashboards
+- Order status timelines and eligible user cancellation/refund requests
+- Hosted Stripe test checkout; the API owns pricing and confirms payment via its signed webhook
+- Shared loading/empty/error feedback, a global React Error Boundary, and dark/light theme
 
-## Technologies Used
+## Structure
 
-- React.js
-- Vite
-- React Router for navigation
-- Context API for state management
-- Material UI for UI components
-- Axios for API requests
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js (v14 or higher)
-- npm or yarn
-
-### Installation
-
-1. Clone the repository
-
-   ```bash
-   git clone <repository-url>
-   cd wooden-fueniture-frontend
-   ```
-
-2. Install dependencies
-
-   ```bash
-   npm install
-   # or
-   yarn
-   ```
-
-3. Start the development server
-
-   ```bash
-   npm run dev
-   # or
-   yarn dev
-   ```
-
-4. Open your browser and navigate to [http://localhost:5173](http://localhost:5173)
-
-## Build for Production
-
-```bash
-npm run build
-# or
-yarn build
-```
-
-## Project Structure
-
-```
+```text
 src/
-├── assets/       # Static assets like images
-├── components/   # Reusable UI components
-├── Context/      # React context for state management
-├── Pages/        # Page components
-├── axiosConfig/  # Axios configuration
-├── App.jsx       # Main application component
-└── main.jsx      # Entry point
+  axiosConfig/  Axios interceptors and API client
+  components/   Shared layout, product, loading, and feedback components
+  Context/      Authentication, cart, and theme state
+  Pages/        Storefront, checkout, account, and admin routes
+  App.jsx       Router, providers, and lazy-loaded pages
+  main.jsx      Browser entry point
 ```
 
-## Contributing
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add some amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
----
-
-> **Note:**  
-> Make sure the backend server is running for full functionality.
-
----
-
-\*\*Enjoy
+Stripe secrets belong only in the backend `.env`; this frontend redirects to the Checkout URL returned by the API and does not collect or process card details.

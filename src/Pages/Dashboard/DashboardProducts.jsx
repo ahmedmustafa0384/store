@@ -41,7 +41,7 @@ export default function DashboardProducts() {
   const [products, setProducts] = useState([]);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [currentProduct, setCurrentProduct] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState("");
@@ -52,11 +52,12 @@ export default function DashboardProducts() {
 
   const fetchProducts = async () => {
     try {
-      const response = await axiosInstance.get("/products");
+      const response = await axiosInstance.get("/products", { params: { limit: 100 } });
       setProducts(response.data.products);
-      setLoading(false);
     } catch (err) {
-      console.error("Failed to fetch products:", err);
+      setError(err.response?.data?.message || "Failed to load products");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -68,7 +69,7 @@ export default function DashboardProducts() {
       setImagePreview(response.data.product.image);
       setEditDialogOpen(true);
     } catch (err) {
-      setError("Failed to fetch product details");
+      setError(err.response?.data?.message || "Failed to fetch product details");
     } finally {
       setLoading(false);
     }
@@ -79,7 +80,7 @@ export default function DashboardProducts() {
       await axiosInstance.delete(`/products/${id}`);
       setProducts(products.filter((product) => product._id !== id));
     } catch (err) {
-      console.error("Failed to delete product:", err);
+      setError(err.response?.data?.message || "Failed to delete product");
     }
   };
 
@@ -116,11 +117,10 @@ export default function DashboardProducts() {
     try {
       const formData = new FormData();
 
-      Object.keys(currentProduct).forEach((key) => {
-        if (key !== "image") {
-          formData.append(key, currentProduct[key]);
-        }
+      ["title", "description", "price", "stockQuantity", "delivery"].forEach((key) => {
+        formData.append(key, currentProduct[key]);
       });
+      formData.append("category", currentProduct.category?._id || currentProduct.category);
 
       if (imageFile) {
         formData.append("image", imageFile);
@@ -146,7 +146,7 @@ export default function DashboardProducts() {
 
       handleDialogClose();
     } catch (err) {
-      setError("Failed to update product");
+      setError(err.response?.data?.message || "Failed to update product");
       console.error(err);
     } finally {
       setLoading(false);

@@ -35,11 +35,11 @@ export default function Dashboard() {
         setData(res.data);
         setLoading(false);
       })
-      .catch((err) => {
+      .catch(() => {
         console.error("Error fetching dashboard data:");
         navigate("/");
       });
-  }, []);
+  }, [navigate]);
 
   const dashboardItems = [
     {

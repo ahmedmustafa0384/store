@@ -1,4 +1,5 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import { createContext, useState, useContext, useEffect } from 'react';
+import PropTypes from 'prop-types';
 
 const AuthContext = createContext(null);
 
@@ -7,12 +8,30 @@ export const AuthProvider = ({ children }) => {
   const [userData, setUserData] = useState(null);
 
   useEffect(() => {
-    const token = localStorage.getItem('token');
-    const user = localStorage.getItem('userData');
-    if (token && user && user !== 'undefined') {
-      setIsLoggedIn(true);
-      setUserData(JSON.parse(user));
-    }
+    const clearSession = () => {
+      localStorage.removeItem('token');
+      localStorage.removeItem('userData');
+      setIsLoggedIn(false);
+      setUserData(null);
+    };
+    const syncSession = () => {
+      const token = localStorage.getItem('token');
+      const rawUser = localStorage.getItem('userData');
+      if (!token || !rawUser) return clearSession();
+      try {
+        setUserData(JSON.parse(rawUser));
+        setIsLoggedIn(true);
+      } catch {
+        clearSession();
+      }
+    };
+    syncSession();
+    window.addEventListener('auth:expired', clearSession);
+    window.addEventListener('storage', syncSession);
+    return () => {
+      window.removeEventListener('auth:expired', clearSession);
+      window.removeEventListener('storage', syncSession);
+    };
   }, []);
 
   const login = (token, user) => {
@@ -35,5 +54,6 @@ export const AuthProvider = ({ children }) => {
     </AuthContext.Provider>
   );
 };
+AuthProvider.propTypes = { children: PropTypes.node.isRequired };
 
 export const useAuth = () => useContext(AuthContext);

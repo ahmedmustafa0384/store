@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import {
   Container,
-  Typography,
   Grid,
   TextField,
   InputAdornment,
@@ -12,13 +11,15 @@ import {
   FormControl,
   InputLabel,
   Box,
+  Pagination,
+  Alert,
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
 import axiosInstance from "../../axiosConfig/axiosConfig";
 import { getTheme } from "../../Theme/Theme";
 import { useThemeContext } from "../../Context/ThemeContext";
 import Product from "../../components/Product/Product";
-import CircularIndeterminate from "../../components/Loading/Loading";
+import { EmptyState, ErrorState, LoadingState } from "../../components/Feedback/PageFeedback";
 
 export default function Products() {
   const { isDarkMode } = useThemeContext();
@@ -29,6 +30,10 @@ export default function Products() {
   const [selectedCategory, setSelectedCategory] = useState("");
   const [sortOrder, setSortOrder] = useState("");
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [categoriesError, setCategoriesError] = useState("");
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
 
   useEffect(() => {
     // Fetch Categories
@@ -42,23 +47,30 @@ export default function Products() {
         }
         setLoading(false);
       })
-      .catch((error) => console.error("Error fetching categories:", error));
+      .catch(() => setCategoriesError("Could not load product categories."));
   }, []);
 
   useEffect(() => {
-    const params = {};
+    const controller = new AbortController();
+    const params = { page, limit: 12 };
     if (searchTerm) params.search = searchTerm;
     if (selectedCategory) params.category = selectedCategory;
     if (sortOrder) params.sort = sortOrder;
-
-    axiosInstance
-      .get("/products", { params })
-      .then((response) => setProducts(response.data.products))
-      .catch((error) => console.error("Error fetching products:", error));
-  }, [searchTerm, selectedCategory, sortOrder]);
-  if (loading) {
-    return <CircularIndeterminate />;
-  }
+    const timer = window.setTimeout(() => {
+      setLoading(true);
+      setError("");
+      axiosInstance.get("/products", { params, signal: controller.signal })
+        .then(({ data }) => {
+          setProducts(data.products || []);
+          setTotalPages(data.totalPages || 0);
+        })
+        .catch((requestError) => {
+          if (requestError.code !== "ERR_CANCELED") setError(requestError.response?.data?.message || "Could not load products. Please try again.");
+        })
+        .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    }, 250);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [searchTerm, selectedCategory, sortOrder, page]);
   return (
     <Box sx={{ position: "relative", minHeight: "100vh", overflow: "hidden" }}>
       {/* Content Layer */}
@@ -66,6 +78,7 @@ export default function Products() {
 
 
 
+        {categoriesError && <Alert severity="warning" sx={{ mb: 2 }}>{categoriesError}</Alert>}
         <Paper
           component="form"
           elevation={0}
@@ -90,7 +103,7 @@ export default function Products() {
             fullWidth
             placeholder="Search products..."
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }}
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
@@ -128,7 +141,7 @@ export default function Products() {
               <Select
                 value={selectedCategory}
                 label="Category"
-                onChange={(e) => setSelectedCategory(e.target.value)}
+                onChange={(e) => { setSelectedCategory(e.target.value); setPage(1); }}
                 sx={{
                   color: theme.colors.text.primary,
                   borderRadius: "16px",
@@ -161,7 +174,7 @@ export default function Products() {
               <Select
                 value={sortOrder}
                 label="Sort By"
-                onChange={(e) => setSortOrder(e.target.value)}
+                onChange={(e) => { setSortOrder(e.target.value); setPage(1); }}
                 sx={{
                   color: theme.colors.text.primary,
                   borderRadius: "16px",
@@ -187,23 +200,16 @@ export default function Products() {
           </Stack>
         </Paper>
 
-        <Grid container spacing={4}>
-          {!products || products.length === 0 ? (
-            <Container
-              sx={{ textAlign: "center", color: theme.colors.text.secondary }}
-            >
-              <Typography variant="h5">
-                No products found matching your criteria.
-              </Typography>
-            </Container>
-          ) : (
-            <>
-              {products.map((product) => (
-                <Product key={product._id} product={product} />
-              ))}
-            </>
-          )}
-        </Grid>
+        {loading ? <LoadingState label="Loading products…" /> : error ? <ErrorState message={error} /> : products.length === 0 ? (
+          <EmptyState title="No products found" message="Try changing your search or filters." />
+        ) : (
+          <Grid container spacing={4}>
+            {products.map((product) => <Product key={product._id} product={product} />)}
+          </Grid>
+        )}
+        {!loading && totalPages > 1 && (
+          <Pagination count={totalPages} page={page} onChange={(_, value) => setPage(value)} color="primary" sx={{ display: "flex", justifyContent: "center", mt: 5 }} />
+        )}
       </Container>
     </Box>
   );

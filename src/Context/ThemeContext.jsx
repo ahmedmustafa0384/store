@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useState, useEffect, useMemo } from "react";
+import PropTypes from "prop-types";
 import { createTheme, ThemeProvider as MuiThemeProvider } from "@mui/material/styles";
 import { palette } from "../Theme/Theme";
 
@@ -19,7 +20,7 @@ export const ThemeProvider = ({ children }) => {
     document.documentElement.style.colorScheme = isDarkMode ? "dark" : "light";
   }, [isDarkMode]);
 
-  const muiTheme = React.useMemo(() => {
+  const muiTheme = useMemo(() => {
     const colors = isDarkMode ? palette.dark : palette.light;
     return createTheme({
     palette: {
@@ -58,6 +59,7 @@ export const ThemeProvider = ({ children }) => {
     </ThemeContext.Provider>
   );
 };
+ThemeProvider.propTypes = { children: PropTypes.node.isRequired };
 
 export const useThemeContext = () => {
   const context = useContext(ThemeContext);

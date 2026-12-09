@@ -1,53 +1,70 @@
-import React, { createContext, useContext, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import PropTypes from "prop-types";
 
 const CartContext = createContext();
+const CART_STORAGE_KEY = "store-cart-items";
+
+function readCart() {
+  try {
+    const value = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || "[]");
+    if (!Array.isArray(value)) return [];
+    return value.filter((item) =>
+      item && typeof item.id === "string" && Number.isSafeInteger(item.quantity) && item.quantity > 0,
+    );
+  } catch {
+    localStorage.removeItem(CART_STORAGE_KEY);
+    return [];
+  }
+}
 
 export function CartProvider({ children }) {
-  const [cartItems, setCartItems] = useState([]);
-  
+  const [cartItems, setCartItems] = useState(readCart);
+
+  useEffect(() => {
+    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartItems));
+  }, [cartItems]);
+
+  useEffect(() => {
+    const syncCart = (event) => {
+      if (event.key !== CART_STORAGE_KEY) return;
+      setCartItems(readCart());
+    };
+    window.addEventListener("storage", syncCart);
+    return () => window.removeEventListener("storage", syncCart);
+  }, []);
+
   const addToCart = (product) => {
-    const existingItem = cartItems.find((item) => item.id === product.id);
-    if (existingItem) {
-      setCartItems(
-        cartItems.map((item) =>
-          item.id === product.id
-            ? { ...item, quantity: item.quantity + 1 }
-            : item
-        )
-      );
-    } else {
-      setCartItems([...cartItems, { ...product, quantity: 1 }]);
-    }
+    const id = String(product.id ?? product._id ?? "");
+    if (!id) return;
+    setCartItems((current) => {
+      const existing = current.find((item) => item.id === id);
+      return existing
+        ? current.map((item) => item.id === id ? { ...item, quantity: item.quantity + 1 } : item)
+        : [...current, { ...product, id, quantity: 1 }];
+    });
   };
 
   const removeFromCart = (productId) => {
-    setCartItems(cartItems.filter((item) => item.id !== productId));
+    setCartItems((current) => current.filter((item) => item.id !== productId));
   };
-  
+
   const updateQuantity = (productId, change) => {
-    setCartItems(
-      cartItems.map((item) => {
-        if (item.id === productId) {
-          const newQuantity = item.quantity + change;
-          return newQuantity > 0 ? { ...item, quantity: newQuantity } : item;
-        }
-        return item;
-      })
-    );
+    setCartItems((current) => current.map((item) => {
+      if (item.id !== productId) return item;
+      const quantity = item.quantity + change;
+      return quantity > 0 ? { ...item, quantity } : item;
+    }));
   };
-  const clearCart = () => {
-    setCartItems([]);
-  };
-  
-  // console.log(cartItems);
+
+  const clearCart = useCallback(() => setCartItems([]), []);
+
   return (
-    <CartContext.Provider
-      value={{ cartItems, addToCart, removeFromCart, updateQuantity , clearCart}}
-    >
+    <CartContext.Provider value={{ cartItems, addToCart, removeFromCart, updateQuantity, clearCart }}>
       {children}
     </CartContext.Provider>
   );
 }
+CartProvider.propTypes = { children: PropTypes.node.isRequired };
 
 export function useCart() {
   return useContext(CartContext);
