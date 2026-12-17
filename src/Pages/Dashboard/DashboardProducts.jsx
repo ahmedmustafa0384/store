@@ -32,7 +32,7 @@ import {
 } from "@mui/icons-material";
 import { getTheme } from "../../Theme/Theme";
 import { useThemeContext } from "../../Context/ThemeContext";
-import axiosInstance from "../../axiosConfig/axiosConfig";
+import { productService } from "../../services/productService";
 import CircularIndeterminate from "../../components/Loading/Loading";
 export default function DashboardProducts() {
   const { isDarkMode } = useThemeContext();
@@ -52,8 +52,8 @@ export default function DashboardProducts() {
 
   const fetchProducts = async () => {
     try {
-      const response = await axiosInstance.get("/products", { params: { limit: 100 } });
-      setProducts(response.data.products);
+      const response = await productService.getProducts({ params: { limit: 100 } });
+      setProducts(response.products);
     } catch (err) {
       setError(err.response?.data?.message || "Failed to load products");
     } finally {
@@ -64,9 +64,9 @@ export default function DashboardProducts() {
   const handleEdit = async (id) => {
     setLoading(true);
     try {
-      const response = await axiosInstance.get(`/products/${id}`);
-      setCurrentProduct(response.data.product);
-      setImagePreview(response.data.product.image);
+      const response = await productService.getProductById(id);
+      setCurrentProduct(response.product);
+      setImagePreview(response.product.image);
       setEditDialogOpen(true);
     } catch (err) {
       setError(err.response?.data?.message || "Failed to fetch product details");
@@ -77,7 +77,7 @@ export default function DashboardProducts() {
 
   const handleDelete = async (id) => {
     try {
-      await axiosInstance.delete(`/products/${id}`);
+      await productService.deleteProduct(id);
       setProducts(products.filter((product) => product._id !== id));
     } catch (err) {
       setError(err.response?.data?.message || "Failed to delete product");
@@ -128,8 +128,8 @@ export default function DashboardProducts() {
         formData.append("image", currentProduct.image);
       }
 
-      const response = await axiosInstance.put(
-        `/products/${currentProduct._id}`,
+      const response = await productService.updateProduct(
+        currentProduct._id,
         formData,
         {
           headers: {
@@ -140,7 +140,7 @@ export default function DashboardProducts() {
 
       setProducts(
         products.map((product) =>
-          product._id === currentProduct._id ? response.data.product : product,
+          product._id === currentProduct._id ? response.product : product,
         ),
       );
 

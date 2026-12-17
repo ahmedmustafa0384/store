@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import axiosInstance from "../../axiosConfig/axiosConfig";
+import { orderService } from "../../services/orderService";
 import { useAuth } from "../../Context/AuthContext";
 import {
   Box,
@@ -26,8 +26,8 @@ const MyOrders = () => {
   useEffect(() => {
     const fetchOrders = async () => {
       try {
-        const res = await axiosInstance.get(`/orders/user/${userData._id}`);
-        setOrders(res.data.orders || []);
+        const res = await orderService.getOrdersByUser(userData._id);
+        setOrders(res.orders || []);
         setLoading(false);
       } catch (err) {
         setError(err.response?.data?.message || "Failed to fetch orders");
@@ -46,7 +46,7 @@ const MyOrders = () => {
     setCancellingOrderId(orderId);
     setActionError("");
     try {
-      const { data } = await axiosInstance.post(`/orders/${orderId}/cancel`);
+      const data = await orderService.cancelOrder(orderId);
       setOrders((currentOrders) => currentOrders.map((order) => order._id === orderId ? data.order : order));
     } catch (requestError) {
       setActionError(requestError.response?.data?.message || "Could not cancel this order.");

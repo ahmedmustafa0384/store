@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Container, Typography, Grid } from "@mui/material";
-import axiosInstance from "../../../axiosConfig/axiosConfig";
+import { productService } from "../../../services/productService";
 import Product from "../../../components/Product/Product";
 import { EmptyState, ErrorState, LoadingState } from "../../../components/Feedback/PageFeedback";
 
@@ -11,8 +11,8 @@ export default function NewProducts() {
 
   useEffect(() => {
     let active = true;
-    axiosInstance.get("/products")
-      .then(({ data }) => { if (active) setProducts(data.products || []); })
+    productService.getProducts()
+      .then((data) => { if (active) setProducts(data.products || []); })
       .catch(() => { if (active) setError(true); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };

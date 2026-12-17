@@ -18,7 +18,7 @@ import StarIcon from "@mui/icons-material/Star";
 import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
 import LocalShippingIcon from "@mui/icons-material/LocalShipping";
 import VerifiedIcon from "@mui/icons-material/Verified";
-import axiosInstance from "../../axiosConfig/axiosConfig";
+import { productService } from "../../services/productService";
 import { getTheme } from "../../Theme/Theme";
 import { useThemeContext } from "../../Context/ThemeContext";
 import { useCart } from "../../Context/CartContext";
@@ -40,8 +40,8 @@ export default function ProductDetails() {
     let active = true;
     setLoading(true);
     setError("");
-    axiosInstance.get(`/products/${id}`)
-      .then((response) => { if (active) setProduct(response.data.product); })
+    productService.getProductById(id)
+      .then((data) => { if (active) setProduct(data.product); })
       .catch((requestError) => { if (active) setError(requestError.response?.data?.message || "Could not load this product."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -51,8 +51,8 @@ export default function ProductDetails() {
     setRatingSubmitting(true);
     setRatingError("");
     try {
-      const response = await axiosInstance.patch(`/products/${id}/rating`, { rating: newValue });
-      setProduct(response.data.product);
+      const data = await productService.rateProduct(id, newValue);
+      setProduct(data.product);
       setUserRating(newValue);
     } catch (requestError) {
       setRatingError(requestError.response?.data?.message || "Could not submit your rating. Please try again.");

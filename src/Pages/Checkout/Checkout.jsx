@@ -9,14 +9,20 @@ import {
   TextField,
   Divider,
   Alert,
+  MenuItem,
+  Stack,
 } from "@mui/material";
 import { getTheme } from "../../Theme/Theme";
 import { useThemeContext } from "../../Context/ThemeContext";
 import { useCart } from "../../Context/CartContext";
+import { useAuth } from "../../Context/AuthContext";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import axiosInstance from "../../axiosConfig/axiosConfig";
+import { userService } from "../../services/userService";
+import { couponService } from "../../services/couponService";
+import { orderService } from "../../services/orderService";
 export default function Checkout() {
   const { isDarkMode } = useThemeContext();
+  const { userData } = useAuth();
   const theme = getTheme(isDarkMode);
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -29,12 +35,18 @@ export default function Checkout() {
   );
   const [formData, setFormData] = React.useState({
     fullName: "",
-    email: "",
+    email: userData?.email || "",
     address: "",
     city: "",
     postalCode: "",
     phone: "",
   });
+
+  const [savedAddresses, setSavedAddresses] = React.useState([]);
+  const [couponCode, setCouponCode] = React.useState("");
+  const [appliedCoupon, setAppliedCoupon] = React.useState(null);
+  const [couponError, setCouponError] = React.useState(null);
+  const [couponLoading, setCouponLoading] = React.useState(false);
 
   const [errors, setErrors] = React.useState({});
   const [error, setError] = React.useState();
@@ -47,6 +59,61 @@ export default function Checkout() {
   const [serverCurrency, setServerCurrency] = React.useState("EGP");
 
   React.useEffect(() => {
+    if (userData?._id) {
+      userService.getAddresses(userData._id)
+        .then((res) => {
+          const addrs = res.addresses || [];
+          setSavedAddresses(addrs);
+          const defaultAddr = addrs.find(a => a.isDefault) || addrs[0];
+          if (defaultAddr) {
+            setFormData(prev => ({
+              ...prev,
+              fullName: defaultAddr.fullName,
+              address: defaultAddr.address,
+              city: defaultAddr.city,
+              postalCode: defaultAddr.postalCode,
+              phone: defaultAddr.phone,
+            }));
+          }
+        })
+        .catch(() => {});
+    }
+  }, [userData]);
+
+  const handleSelectAddress = (addrId) => {
+    const addr = savedAddresses.find(a => a._id === addrId);
+    if (addr) {
+      setFormData(prev => ({
+        ...prev,
+        fullName: addr.fullName,
+        address: addr.address,
+        city: addr.city,
+        postalCode: addr.postalCode,
+        phone: addr.phone,
+      }));
+    }
+  };
+
+  const handleApplyCoupon = async () => {
+    if (!couponCode.trim()) return;
+    setCouponLoading(true);
+    setCouponError(null);
+    try {
+      const data = await couponService.validateCoupon({
+        code: couponCode.trim(),
+        subtotalMinor: Math.round(totalPrice * 100),
+        currency: serverCurrency.toLowerCase(),
+      });
+      setAppliedCoupon(data);
+    } catch (err) {
+      setCouponError(err.response?.data?.message || 'Invalid or expired coupon');
+      setAppliedCoupon(null);
+    } finally {
+      setCouponLoading(false);
+    }
+  };
+
+  React.useEffect(() => {
     if (!returnedOrderId || !["success", "cancelled"].includes(paymentReturn)) return undefined;
     let active = true;
     let timer;
@@ -54,7 +121,7 @@ export default function Checkout() {
 
     const checkPayment = async () => {
       try {
-        const { data } = await axiosInstance.get(`/orders/${returnedOrderId}/payment-status`);
+        const data = await orderService.getPaymentStatus(returnedOrderId);
         if (!active) return;
         setServerTotal(Number(data.totalPrice));
         setServerCurrency((data.currency || "egp").toUpperCase());
@@ -133,19 +200,20 @@ export default function Checkout() {
     setSubmitting(true);
     setError(null);
     try {
-      const response = await axiosInstance.post("/orders", {
+      const response = await orderService.createOrder({
         ...formData,
+        couponCode: appliedCoupon?.code || undefined,
         products: cartItems.map((item) => ({
           productId: item.id,
           quantity: item.quantity,
         })),
       });
-      setServerTotal(Number(response.data.totalPrice));
-      setServerCurrency((response.data.currency || "egp").toUpperCase());
-      if (!response.data.checkoutUrl) throw new Error("The server did not return a Stripe Checkout URL.");
-      setExistingCheckoutUrl(response.data.checkoutUrl);
-      setPaymentStatus(response.data.paymentStatus || "pending");
-      window.location.assign(response.data.checkoutUrl);
+      setServerTotal(Number(response.totalPrice));
+      setServerCurrency((response.currency || "egp").toUpperCase());
+      if (!response.checkoutUrl) throw new Error("The server did not return a Stripe Checkout URL.");
+      setExistingCheckoutUrl(response.checkoutUrl);
+      setPaymentStatus(response.paymentStatus || "pending");
+      window.location.assign(response.checkoutUrl);
     } catch (requestError) {
       const responseData = requestError.response?.data;
       if (responseData?.code === "INSUFFICIENT_STOCK") {
@@ -170,7 +238,7 @@ export default function Checkout() {
     setSubmitting(true);
     setError(null);
     try {
-      const { data } = await axiosInstance.post(`/orders/${returnedOrderId}/checkout-session`);
+      const data = await orderService.createRetryCheckoutSession(returnedOrderId);
       setExistingCheckoutUrl(data.checkoutUrl || "");
       if (!data.checkoutUrl) throw new Error("A Checkout URL was not returned. Check your order status and try again.");
       window.location.assign(data.checkoutUrl);
@@ -220,6 +288,25 @@ export default function Checkout() {
                 <Alert severity="success" sx={{ mb: 2 }}>
                   Order placed successfully. Confirmed total: {serverTotal?.toFixed(2)} EGP.
                 </Alert>
+              )}
+
+              {savedAddresses.length > 0 && (
+                <Box sx={{ mb: 3 }}>
+                  <TextField
+                    select
+                    fullWidth
+                    label="Use Saved Address"
+                    defaultValue=""
+                    onChange={(e) => handleSelectAddress(e.target.value)}
+                    {...textFieldProps}
+                  >
+                    {savedAddresses.map((addr) => (
+                      <MenuItem key={addr._id} value={addr._id}>
+                        {addr.fullName} — {addr.address}, {addr.city} {addr.isDefault && "(Default)"}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                </Box>
               )}
 
               <Grid container spacing={3}>
@@ -348,9 +435,40 @@ export default function Checkout() {
                   <Divider sx={{ my: 2 }} />
                 </Box>
               ))}
+              <Box sx={{ my: 2 }}>
+                <Stack direction="row" spacing={1}>
+                  <TextField
+                    size="small"
+                    label="Coupon Code"
+                    value={couponCode}
+                    onChange={(e) => setCouponCode(e.target.value)}
+                    placeholder="e.g. SAVE10"
+                    fullWidth
+                  />
+                  <Button variant="outlined" onClick={handleApplyCoupon} disabled={couponLoading || !couponCode.trim()}>
+                    Apply
+                  </Button>
+                </Stack>
+                {couponError && <Typography color="error" variant="caption" sx={{ mt: 1, display: 'block' }}>{couponError}</Typography>}
+                {appliedCoupon && <Typography color="success.main" variant="caption" sx={{ mt: 1, display: 'block' }}>Coupon applied: {appliedCoupon.code} (-{appliedCoupon.discountAmount} {serverCurrency})</Typography>}
+              </Box>
+
+              {appliedCoupon && (
+                <>
+                  <Grid container justifyContent="space-between">
+                    <Typography variant="body2" color="text.secondary">Subtotal</Typography>
+                    <Typography variant="body2">{totalPrice.toFixed(2)} {serverCurrency}</Typography>
+                  </Grid>
+                  <Grid container justifyContent="space-between" sx={{ mb: 1 }}>
+                    <Typography variant="body2" color="success.main">Discount</Typography>
+                    <Typography variant="body2" color="success.main">-{appliedCoupon.discountAmount.toFixed(2)} {serverCurrency}</Typography>
+                  </Grid>
+                </>
+              )}
+
               <Grid container justifyContent="space-between">
                 <Typography variant="h6">{serverTotal === null ? "Estimated total" : "Confirmed total"}</Typography>
-                <Typography variant="h6">{(serverTotal ?? totalPrice).toFixed(2)} {serverCurrency}</Typography>
+                <Typography variant="h6">{serverTotal ?? (appliedCoupon ? appliedCoupon.totalPrice : totalPrice).toFixed(2)} {serverCurrency}</Typography>
               </Grid>
               {orderPlaced ? (
                 <Button fullWidth variant="contained" size="large" sx={{ mt: 3 }} onClick={() => navigate("/")}>

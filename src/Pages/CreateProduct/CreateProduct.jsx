@@ -15,7 +15,7 @@ import {
   Alert,
 } from "@mui/material";
 import { styled } from "@mui/material/styles";
-import axiosInstance from "../../axiosConfig/axiosConfig";
+import { productService } from "../../services/productService";
 
 const StyledPaper = styled(Paper)(({ theme }) => ({
   padding: theme.spacing(4),
@@ -45,8 +45,8 @@ const CreateProduct = () => {
   useEffect(() => {
     const fetchCategories = async () => {
       try {
-        const response = await axiosInstance.get("/categories");
-        setCategories(response.data.categories);
+        const response = await productService.getCategories();
+        setCategories(response.categories);
       } catch (error) {
         setNotice({ severity: "error", message: error.response?.data?.message || "Could not load categories." });
       }
@@ -78,13 +78,13 @@ const CreateProduct = () => {
     formDataToSend.append("delivery", formData.delivery);
 
     try {
-      const response = await axiosInstance.post("/products", formDataToSend, {
+      const response = await productService.createProduct(formDataToSend, {
         headers: {
           "Content-Type": "multipart/form-data",
         },
       });
 
-      if (response.status === 201 || response.status === 200) {
+      if (response) {
         setNotice({ severity: "success", message: "Product created successfully." });
         setFormData({
           title: "",
@@ -112,11 +112,11 @@ const CreateProduct = () => {
     if (!newCategoryName.trim()) return;
 
     try {
-      const response = await axiosInstance.post("/categories", {
+      const response = await productService.createCategory({
         name: newCategoryName,
       });
       // Add the new category to the list and select it
-      setCategories([...categories, response.data.category]);
+      setCategories([...categories, response.category]);
       setOpenCategoryDialog(false);
       setNewCategoryName("");
       setNotice({ severity: "success", message: "Category created successfully." });

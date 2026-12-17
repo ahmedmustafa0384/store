@@ -12,7 +12,7 @@ import {
 } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 import { Visibility, VisibilityOff } from "@mui/icons-material";
-import axiosInstance from "../../axiosConfig/axiosConfig";
+import { authService } from "../../services/authService";
 import { useAuth } from "../../Context/AuthContext";
 import { getTheme } from "../../Theme/Theme";
 import { useThemeContext } from "../../Context/ThemeContext";
@@ -33,15 +33,15 @@ export default function Login() {
     e.preventDefault();
     try {
       if (isLogin) {
-        const response = await axiosInstance.post("/users/login", {
+        const response = await authService.login({
           email,
           password,
         });
-        login(response.data.token, response.data.user);
+        login(response.token, response.user);
         navigate("/");
         window.location.reload();
       } else {
-        await axiosInstance.post("/users/register", {
+        await authService.register({
           name,
           email,
           password,

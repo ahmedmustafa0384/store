@@ -24,7 +24,7 @@ import LogoutIcon from "@mui/icons-material/Logout";
 import { getTheme } from "../../Theme/Theme";
 import { useThemeContext } from "../../Context/ThemeContext";
 import { useAuth } from "../../Context/AuthContext";
-import axiosInstance from "../../axiosConfig/axiosConfig";
+import { userService } from "../../services/userService";
 
 export default function Profile() {
   const { isDarkMode } = useThemeContext();
@@ -43,25 +43,18 @@ export default function Profile() {
     email: "",
   });
   const [passwordData, setPasswordData] = useState({ currentPassword: "", password: "" });
-
-  // Fetch user profile
-  useEffect(() => {
-    if (userId) {
-      fetchUserProfile();
-    } else {
-      setLoading(false);
-      setError("Please login to view your profile");
-    }
-  }, [userId, fetchUserProfile]);
+  const [addresses, setAddresses] = useState([]);
+  const [wishlist, setWishlist] = useState([]);
+  const [newAddress, setNewAddress] = useState({ fullName: "", address: "", city: "", postalCode: "", phone: "", isDefault: false });
 
   const fetchUserProfile = useCallback(async () => {
     try {
       setLoading(true);
-      const response = await axiosInstance.get(`/users/${userData._id}`);
-      setProfileData(response.data.user);
+      const response = await userService.getUserById(userData._id);
+      setProfileData(response.user);
       setFormData({
-        name: response.data.user.name,
-        email: response.data.user.email,
+        name: response.user.name,
+        email: response.user.email,
       });
       setError(null);
     } catch (err) {
@@ -71,6 +64,48 @@ export default function Profile() {
       setLoading(false);
     }
   }, [userData?._id]);
+
+  // Fetch user profile
+  useEffect(() => {
+    if (userId) {
+      fetchUserProfile();
+      userService.getAddresses(userId).then(res => setAddresses(res.addresses || [])).catch(() => {});
+      userService.getWishlist(userId).then(res => setWishlist(res.wishlist || [])).catch(() => {});
+    } else {
+      setLoading(false);
+      setError("Please login to view your profile");
+    }
+  }, [userId, fetchUserProfile]);
+
+  const handleAddAddress = async (e) => {
+    e.preventDefault();
+    try {
+      const res = await userService.addAddress(userId, newAddress);
+      setAddresses(res.addresses);
+      setNewAddress({ fullName: "", address: "", city: "", postalCode: "", phone: "", isDefault: false });
+      setSuccess("Address added successfully");
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to add address");
+    }
+  };
+
+  const handleDeleteAddress = async (addrId) => {
+    try {
+      const res = await userService.deleteAddress(userId, addrId);
+      setAddresses(res.addresses);
+    } catch (err) {
+      setError("Failed to delete address");
+    }
+  };
+
+  const handleRemoveWishlist = async (prodId) => {
+    try {
+      const res = await userService.removeFromWishlist(userId, prodId);
+      setWishlist(res.wishlist);
+    } catch (err) {
+      setError("Failed to remove item from wishlist");
+    }
+  };
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -83,11 +118,8 @@ export default function Profile() {
   const handleSaveProfile = async () => {
     try {
       setLoading(true);
-      const response = await axiosInstance.put(
-        `/users/${userData._id}`,
-        { name: formData.name, email: formData.email },
-      );
-      setProfileData(response.data.user);
+      const response = await userService.updateUser(userData._id, { name: formData.name, email: formData.email });
+      setProfileData(response.user);
       setIsEditing(false);
       setSuccess("Profile updated successfully!");
       setTimeout(() => setSuccess(null), 3000);
@@ -106,7 +138,7 @@ export default function Profile() {
     }
     try {
       setLoading(true);
-      await axiosInstance.put(`/users/${userData._id}/password`, passwordData);
+      await userService.updatePassword(userData._id, passwordData);
       setPasswordData({ currentPassword: "", password: "" });
       setSuccess("Password updated successfully.");
       setTimeout(() => setSuccess(null), 3000);
@@ -114,6 +146,7 @@ export default function Profile() {
       setError(err.response?.data?.message || "Failed to update password");
     } finally {
       setLoading(false);
+      setOpenDialog(false);
     }
   };
 
@@ -427,6 +460,60 @@ export default function Profile() {
                   </Box>
                 </Stack>
               </CardContent>
+            </Card>
+          </Grid>
+
+          {/* Saved Addresses Card */}
+          <Grid item xs={12} md={6}>
+            <Card elevation={3} sx={{ bgcolor: theme.colors.background.paper, borderRadius: 2, p: 3, height: "100%" }}>
+              <Typography variant="h6" sx={{ mb: 2, color: theme.colors.text.primary, fontWeight: 'bold' }}>Saved Addresses</Typography>
+              <Stack spacing={2} sx={{ mb: 3 }}>
+                {addresses.map((addr) => (
+                  <Box key={addr._id} sx={{ p: 2, border: `1px solid ${theme.colors.shadow}`, borderRadius: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Box>
+                      <Typography variant="subtitle1" fontWeight="bold">{addr.fullName} {addr.isDefault && "(Default)"}</Typography>
+                      <Typography variant="body2" color="text.secondary">{addr.address}, {addr.city} {addr.postalCode}</Typography>
+                      <Typography variant="body2" color="text.secondary">Phone: {addr.phone}</Typography>
+                    </Box>
+                    <Button color="error" size="small" onClick={() => handleDeleteAddress(addr._id)}>Delete</Button>
+                  </Box>
+                ))}
+                {addresses.length === 0 && <Typography color="text.secondary">No saved addresses yet.</Typography>}
+              </Stack>
+
+              <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 'bold' }}>Add New Address</Typography>
+              <Box component="form" onSubmit={handleAddAddress} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <TextField size="small" label="Full Name" value={newAddress.fullName} onChange={(e) => setNewAddress({ ...newAddress, fullName: e.target.value })} required />
+                <TextField size="small" label="Street Address" value={newAddress.address} onChange={(e) => setNewAddress({ ...newAddress, address: e.target.value })} required />
+                <Grid container spacing={1}>
+                  <Grid item xs={6}><TextField size="small" fullWidth label="City" value={newAddress.city} onChange={(e) => setNewAddress({ ...newAddress, city: e.target.value })} required /></Grid>
+                  <Grid item xs={6}><TextField size="small" fullWidth label="Postal Code" value={newAddress.postalCode} onChange={(e) => setNewAddress({ ...newAddress, postalCode: e.target.value })} required /></Grid>
+                </Grid>
+                <TextField size="small" label="Phone" value={newAddress.phone} onChange={(e) => setNewAddress({ ...newAddress, phone: e.target.value })} required />
+                <Button type="submit" variant="contained">Add Address</Button>
+              </Box>
+            </Card>
+          </Grid>
+
+          {/* Wishlist Card */}
+          <Grid item xs={12} md={6}>
+            <Card elevation={3} sx={{ bgcolor: theme.colors.background.paper, borderRadius: 2, p: 3, height: "100%" }}>
+              <Typography variant="h6" sx={{ mb: 2, color: theme.colors.text.primary, fontWeight: 'bold' }}>My Wishlist</Typography>
+              <Stack spacing={2}>
+                {wishlist.map((prod) => (
+                  <Box key={prod._id} sx={{ p: 2, border: `1px solid ${theme.colors.shadow}`, borderRadius: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                      <Box component="img" src={prod.image} alt={prod.title} sx={{ width: 50, height: 50, objectFit: 'cover', borderRadius: 1 }} />
+                      <Box>
+                        <Typography variant="subtitle1" fontWeight="bold">{prod.title}</Typography>
+                        <Typography variant="body2" color="primary">${prod.price}</Typography>
+                      </Box>
+                    </Box>
+                    <Button color="error" size="small" onClick={() => handleRemoveWishlist(prod._id)}>Remove</Button>
+                  </Box>
+                ))}
+                {wishlist.length === 0 && <Typography color="text.secondary">Your wishlist is empty.</Typography>}
+              </Stack>
             </Card>
           </Grid>
         </Grid>

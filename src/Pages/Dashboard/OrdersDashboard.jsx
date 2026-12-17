@@ -39,7 +39,7 @@ import {
 } from "@mui/icons-material";
 import CircularIndeterminate from "../../components/Loading/Loading";
 
-import axiosInstance from "../../axiosConfig/axiosConfig";
+import { orderService } from "../../services/orderService";
 import { useNavigate } from "react-router-dom";
 import { useThemeContext } from "../../Context/ThemeContext";
 import { getTheme } from "../../Theme/Theme";
@@ -72,10 +72,10 @@ const OrdersDashboard = () => {
 
   const fetchOrders = () => {
     setLoading(true);
-    axiosInstance.get("/orders")
-      .then((response) => {
-        setOrders(response.data.data.orders || []);
-        setTotalRevenue(response.data.data.totalRevenue || 0);
+    orderService.getAllOrders()
+      .then((res) => {
+        setOrders(res.data.orders || []);
+        setTotalRevenue(res.data.totalRevenue || 0);
         setError("");
       })
       .catch((requestError) => setError(requestError.response?.data?.message || "Failed to load orders"))
@@ -93,7 +93,7 @@ const OrdersDashboard = () => {
 
   const handleStatusUpdate = async () => {
     try {
-      const { data } = await axiosInstance.put(`/orders/${editDialog.order._id}/status`, {
+      const data = await orderService.updateOrderStatus(editDialog.order._id, {
         status: newStatus,
       });
 

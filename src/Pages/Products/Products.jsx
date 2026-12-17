@@ -15,7 +15,7 @@ import {
   Alert,
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
-import axiosInstance from "../../axiosConfig/axiosConfig";
+import { productService } from "../../services/productService";
 import { getTheme } from "../../Theme/Theme";
 import { useThemeContext } from "../../Context/ThemeContext";
 import Product from "../../components/Product/Product";
@@ -37,11 +37,10 @@ export default function Products() {
 
   useEffect(() => {
     // Fetch Categories
-    axiosInstance
-      .get("/categories")
+    productService.getCategories()
       .then((response) => {
         // Handle response based on your category controller structure
-        const cats = response.data.categories || response.data;
+        const cats = response.categories || response;
         if (Array.isArray(cats)) {
           setCategories(cats);
         }
@@ -59,8 +58,8 @@ export default function Products() {
     const timer = window.setTimeout(() => {
       setLoading(true);
       setError("");
-      axiosInstance.get("/products", { params, signal: controller.signal })
-        .then(({ data }) => {
+      productService.getProducts({ params, signal: controller.signal })
+        .then((data) => {
           setProducts(data.products || []);
           setTotalPages(data.totalPages || 0);
         })

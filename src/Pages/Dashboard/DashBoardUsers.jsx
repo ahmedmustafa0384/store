@@ -35,7 +35,7 @@ import {
   Close as CloseIcon,
 } from "@mui/icons-material";
 import { useThemeContext } from "../../Context/ThemeContext";
-import axiosInstance from "../../axiosConfig/axiosConfig";
+import { userService } from "../../services/userService";
 
 export default function DashboardUsers() {
   const { isDarkMode } = useThemeContext();
@@ -52,22 +52,18 @@ export default function DashboardUsers() {
   useEffect(() => {
     const fetchUsers = async () => {
       setLoading(true);
-      // Update the Authorization header with the current token
-      await axiosInstance
-        .get("/users")
-        .then((res) => {
-          setUsers(res.data);
-          setLoading(false);
-        })
-        .catch((err) => {
-          console.error("Failed to fetch users:", err);
-          setError(
-            "Failed to fetch users. Make sure you have admin privileges.",
-          );
-        })
-        .finally(() => {
-          setLoading(false);
-        });
+      try {
+        const data = await userService.getUsers();
+        setUsers(data);
+        setLoading(false);
+      } catch (err) {
+        console.error("Failed to fetch users:", err);
+        setError(
+          "Failed to fetch users. Make sure you have admin privileges.",
+        );
+      } finally {
+        setLoading(false);
+      }
     };
     fetchUsers();
   }, []);
@@ -75,8 +71,8 @@ export default function DashboardUsers() {
   const handleEdit = async (id) => {
     setLoading(true);
     try {
-      const response = await axiosInstance.get(`/users/${id}`);
-      const userData = response.data.user;
+      const response = await userService.getUserById(id);
+      const userData = response.user;
       // Don't include the password in the form initially
       setCurrentUser({
         ...userData,
@@ -94,7 +90,7 @@ export default function DashboardUsers() {
   const handleDelete = async (id) => {
     if (window.confirm("Are you sure you want to delete this user?")) {
       try {
-        await axiosInstance.delete(`/users/${id}`);
+        await userService.deleteUser(id);
         setUsers(users.filter((user) => user._id !== id));
       } catch (err) {
         console.error("Failed to delete user:", err);
@@ -157,13 +153,13 @@ export default function DashboardUsers() {
         role: currentUser.role,
       };
 
-      const response = await axiosInstance.put(
-        `/users/${currentUser._id}`,
+      const response = await userService.updateUser(
+        currentUser._id,
         userData,
       );
 
       if (currentUser.password) {
-        await axiosInstance.put(`/users/${currentUser._id}/password`, {
+        await userService.updatePassword(currentUser._id, {
           password: currentUser.password,
         });
       }

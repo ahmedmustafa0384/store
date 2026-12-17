@@ -16,12 +16,48 @@ import { getTheme } from "../../Theme/Theme";
 import { useThemeContext } from "../../Context/ThemeContext";
 import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
 import VisibilityIcon from "@mui/icons-material/Visibility";
+import Favorite from "@mui/icons-material/Favorite";
+import FavoriteBorder from "@mui/icons-material/FavoriteBorder";
+import { useAuth } from "../../Context/AuthContext";
+import { userService } from "../../services/userService";
+import { useState, useEffect } from "react";
 import PropTypes from "prop-types";
 
 export default function Product({ product }) {
   const navigate = useNavigate();
   const { isDarkMode } = useThemeContext();
+  const { userData } = useAuth();
   const theme = getTheme(isDarkMode);
+  const [isWishlisted, setIsWishlisted] = useState(false);
+
+  useEffect(() => {
+    if (userData?._id) {
+      userService.getWishlist(userData._id)
+        .then((res) => {
+          const list = res.wishlist || [];
+          setIsWishlisted(list.some(p => String(p._id) === String(product._id)));
+        })
+        .catch(() => {});
+    }
+  }, [userData, product._id]);
+
+  const handleToggleWishlist = async () => {
+    if (!userData) {
+      navigate("/login");
+      return;
+    }
+    try {
+      if (isWishlisted) {
+        await userService.removeFromWishlist(userData._id, product._id);
+        setIsWishlisted(false);
+      } else {
+        await userService.addToWishlist(userData._id, product._id);
+        setIsWishlisted(true);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
 
   return (
     <Grid item xs={12} sm={6} md={4} key={product._id}>
@@ -119,6 +155,21 @@ export default function Product({ product }) {
                 }}
               >
                 <VisibilityIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+            <Tooltip title={isWishlisted ? "Remove from Wishlist" : "Add to Wishlist"}>
+              <IconButton
+                onClick={handleToggleWishlist}
+                sx={{
+                  bgcolor: "var(--color-white)",
+                  color: isWishlisted ? "error.main" : "var(--color-black)",
+                  "&:hover": {
+                    bgcolor: theme.colors.primary.main,
+                    color: "var(--color-accent-contrast)",
+                  },
+                }}
+              >
+                {isWishlisted ? <Favorite fontSize="small" /> : <FavoriteBorder fontSize="small" />}
               </IconButton>
             </Tooltip>
             <Tooltip title="Buy Now">
